@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cretaceous IDE</title>
+    <!-- todo：临时设置icon，后续进行更改 -->
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦕</text></svg>">
+    <link rel="stylesheet" href="css/style.css">
+    <!-- CodeMirror 5 -->
+    <link rel="stylesheet" href="lib/codemirror/codemirror.css">
+    <link rel="stylesheet" href="lib/codemirror/addon/hint/show-hint.css">
+    <link rel="stylesheet" href="css/editor-theme.css">
+    <script src="lib/codemirror/codemirror.js"></script>
+    <script src="lib/codemirror/mode/commonlisp/commonlisp.js"></script>
+    <script src="lib/codemirror/addon/edit/matchbrackets.js"></script>
+    <script src="lib/codemirror/addon/hint/show-hint.js"></script>
+</head>
+
+<body>
+    <!-- 菜单栏 -->
+    <div class="menu-bar">
+        <div class="menu-item">
+            File
+            <div class="dropdown-menu" id="file-menu">
+                <div class="dropdown-item" id="menu-new-file">New File</div>
+                <div class="dropdown-item" id="menu-new-folder">New Folder</div>
+                <div class="dropdown-divider"></div>
+                <div class="dropdown-item" id="menu-open-file">Open File...</div>
+                <div class="dropdown-item" id="menu-open-folder">Open Folder...</div>
+                <div class="dropdown-divider"></div>
+                <div class="dropdown-item" id="menu-save">Save</div>
+                <div class="dropdown-item" id="menu-save-as">Save As...</div>
+                <div class="dropdown-divider"></div>
+                <div class="dropdown-item" id="menu-set-workspace">Set as Workspace</div>
+                <div class="dropdown-item" id="menu-exit">Exit</div>
+            </div>
+        </div>
+        <div class="menu-item">
+            <span>Edit</span>
+            <div class="dropdown-menu">
+                <div class="dropdown-item" id="menu-undo">Undo</div>
+                <div class="dropdown-item" id="menu-redo">Redo</div>
+                <div class="dropdown-divider"></div>
+                <div class="dropdown-item" id="menu-cut">Cut</div>
+                <div class="dropdown-item" id="menu-copy">Copy</div>
+                <div class="dropdown-item" id="menu-paste">Paste</div>
+                <div class="dropdown-divider"></div>
+                <div class="dropdown-item" id="menu-select-all">Select All</div>
+                <div class="dropdown-divider"></div>
+                <div class="dropdown-item" id="menu-format">Format Code</div>
+            </div>
+        </div>
+        <div class="menu-item">View</div>
+        <div class="menu-item">Workspace</div>
+        <div class="menu-item">Help</div>
+    </div>
+
+    <!-- 工具栏 -->
+    <div class="toolbar">
+        <button class="tool-btn" id="toggle-left-btn">◀ Files</button>
+        <button class="tool-btn" id="toggle-right-btn">Env ▶</button>
+        <div class="toolbar-divider"></div>
+        <button class="tool-btn" id="new-file-btn">New File</button>
+        <button class="tool-btn" id="new-folder-btn">New Folder</button>
+        <button class="tool-btn" id="open-file-btn">Open File</button>
+        <button class="tool-btn" id="open-folder-btn">Open Folder</button>
+        <div class="toolbar-divider"></div>
+        <button class="tool-btn" id="save-btn">Save</button>
+        <button class="tool-btn" id="save-as-btn">Save As</button>
+        <div class="toolbar-divider"></div>
+        <button class="tool-btn" id="new-editor-tab-btn">New Editor Tab</button>
+        <button class="tool-btn" id="new-repl-toolbar-btn">New REPL</button>
+    </div>
+
+    <!-- 主体三栏 -->
+    <div class="main-body">
+        <!-- 左边栏 -->
+        <aside class="sidebar collapsed" id="left-sidebar">
+            <div class="sidebar-header">File Explorer</div>
+            <!-- 工作区独立显示条 -->
+            <div class="workspace-bar" id="workspace-bar">
+                <span class="workspace-label">Workspace</span>
+                <span class="workspace-path" id="workspace-path-text">not set</span>
+            </div>
+            <div class="sidebar-content" style="padding: 0; display: flex; flex-direction: column;">
+                <div class="file-browser-toolbar">
+                    <button class="tool-btn" id="file-up-btn" title="Parent directory">↑</button>
+                    <button class="tool-btn" id="file-refresh-btn" title="Refresh">⟳</button>
+                    <div class="file-path-display" id="file-path-display">workspace root</div>
+                </div>
+                <div class="file-tree" id="file-tree"></div>
+            </div>
+        </aside>
+
+        <!-- 中间区域 -->
+        <main class="center-area">
+            <!-- 编辑区 -->
+            <section class="panel" id="editor-panel">
+                <div class="tab-bar" id="editor-tab-bar">
+                    <div style="display: flex; gap: 2px; align-items: flex-end;" id="editor-tabs"></div>
+                    <div class="tab-actions">
+                        <button class="tool-btn" id="run-file-btn" title="Run whole file">Run File</button>
+                        <button class="tool-btn" id="run-selection-btn" title="Run selected code">Run Selection</button>
+                    </div>
+                </div>
+                <div class="panel-content" style="padding: 0;">
+                    <textarea id="editor-textarea" spellcheck="false"
+                        placeholder="Open a code file to start editing..."></textarea>
+                </div>
+            </section>
+
+            <!-- 分栏 -->
+            <div class="splitter" id="vertical-splitter"></div>
+
+            <!-- REPL区 -->
+            <section class="panel" id="repl-panel">
+                <div class="tab-bar" id="repl-tab-bar">
+                    <div style="display: flex; gap: 2px; align-items: flex-end;" id="repl-tabs"></div>
+                    <div class="tab-actions">
+                        <button class="tool-btn" id="new-repl-btn" title="Start new REPL">+ REPL</button>
+                        <button class="tool-btn" id="copy-btn" title="Copy all output">Copy</button>
+                        <button class="tool-btn" id="clear-btn" title="Clear output">Clear</button>
+                        <button class="tool-btn" id="interrupt-btn" title="Interrupt execution">Interrupt</button>
+                        <button class="tool-btn" id="restart-btn" title="Restart REPL">Restart</button>
+                    </div>
+                </div>
+                <div class="panel-content">
+                    <div id="repl-output" class="repl-output"></div>
+                </div>
+                <div class="repl-input-row">
+                    <textarea id="repl-input"
+                        placeholder="Enter to execute, Shift+Enter for new line, Ctrl+Enter to send input" disabled
+                        rows="3"></textarea>
+                    <button class="tool-btn" id="repl-copy-btn" disabled title="Copy selection">Copy</button>
+                    <button class="tool-btn" id="repl-paste-btn" disabled title="Paste to input">Paste</button>
+                    <button class="tool-btn" id="run-btn" disabled>Run</button>
+                </div>
+            </section>
+        </main>
+
+        <!-- 右边区域 -->
+        <aside class="sidebar right collapsed" id="right-sidebar">
+            <div class="sidebar-header">Environment Browser</div>
+            <div class="sidebar-content" style="padding: 0; display: flex; flex-direction: column;">
+                <div class="env-toolbar">
+                    <div
+                        style="padding: 2px 12px; font-size: 10px; color: var(--text-muted); border-bottom: 1px solid var(--border-color);">
+                        Right-click package to manage autocomplete scope
+                    </div>
+                    <button class="tool-btn" id="env-refresh-btn" title="Refresh">⟳</button>
+                    <input type="text" class="env-search" id="env-search" name="env-search"
+                        placeholder="Filter packages...">
+                </div>
+
+                <!-- 分区一：ASDF 系统 -->
+                <div class="env-section" id="asdf-section">
+                    <div class="env-section-header">
+                        <span class="env-section-title">ASDF Systems</span>
+                        <span class="env-count" id="asdf-count">0</span>
+                    </div>
+                    <div class="asdf-toolbar">
+                        <input type="text" class="env-search" id="asdf-input" name="asdf-input"
+                            placeholder="System name...">
+                        <button class="tool-btn" id="asdf-load-btn" title="Load system">Load</button>
+                        <button class="tool-btn" id="asdf-load-file-btn" title="Load .asd file">File</button>
+                        <button class="tool-btn" id="asdf-refresh-btn" title="Refresh">⟳</button>
+                    </div>
+                    <div class="asdf-hint">Discoverable systems · click to load / reload</div>
+                    <div class="asdf-list" id="asdf-system-list"></div>
+                </div>
+
+                <!-- 分区二：CL 包 -->
+                <div class="env-section env-packages-section">
+                    <div class="env-section-header">
+                        <span class="env-section-title">Packages</span>
+                        <span class="env-count" id="pkg-count">0</span>
+                    </div>
+                    <div class="env-tree" id="env-package-list"></div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- 底部状态栏 -->
+    <div class="status-bar">
+        <span id="status-text">No active REPL session.</span>
+        <span style="margin-left: auto;">Cretaceous v0.1</span>
+    </div>
+
+    <!-- 新建文件/文件夹 内联弹窗 -->
+    <div class="modal-overlay" id="create-modal">
+        <div class="modal-box">
+            <div class="modal-title" id="create-modal-title">New Item</div>
+            <div class="modal-path" id="create-modal-path">In: workspace root</div>
+            <input type="text" class="modal-input" id="create-modal-input" placeholder="Enter name...">
+            <div class="modal-actions">
+                <button class="tool-btn" id="create-modal-cancel">Cancel</button>
+                <button class="tool-btn" id="create-modal-ok">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 文件/目录选择弹窗 -->
+    <div class="modal-overlay" id="file-select-modal">
+        <div class="modal-box" style="width: 480px;">
+            <div class="modal-title" id="file-select-title">Select File</div>
+            <div class="file-select-path" id="file-select-path">workspace root</div>
+            <div class="file-select-toolbar">
+                <button class="tool-btn" id="file-select-up">↑ Parent</button>
+                <button class="tool-btn" id="file-select-refresh">⟳ Refresh</button>
+            </div>
+            <div class="file-select-list" id="file-select-list"></div>
+            <div class="file-save-name" id="file-save-name-row" style="display: none; margin-bottom: 12px;">
+                <div style="font-size: 11px; color: var(--text-dim); margin-bottom: 4px;">File name:</div>
+                <input type="text" class="modal-input" id="file-save-name-input" style="margin-bottom: 0;">
+            </div>
+            <div class="modal-actions">
+                <button class="tool-btn" id="file-select-cancel">Cancel</button>
+                <button class="tool-btn" id="file-select-ok">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 确认弹窗（替代原生 confirm） -->
+    <div class="modal-overlay" id="confirm-modal">
+        <div class="modal-box">
+            <div class="modal-title" id="confirm-modal-title">Confirm</div>
+            <div class="modal-path" id="confirm-modal-message"></div>
+            <div class="modal-actions">
+                <button class="tool-btn" id="confirm-modal-cancel">Cancel</button>
+                <button class="tool-btn" id="confirm-modal-ok">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 符号详情弹窗 -->
+    <div class="modal-overlay" id="symbol-info-modal">
+        <div class="modal-box" style="width: 480px;">
+            <div class="modal-title" id="symbol-info-title">Symbol Info</div>
+            <div class="symbol-info-meta" id="symbol-info-meta"></div>
+            <div class="symbol-info-section">
+                <div class="symbol-info-label">Signature</div>
+                <div class="symbol-info-code" id="symbol-info-arglist">-</div>
+            </div>
+            <div class="symbol-info-section">
+                <div class="symbol-info-label">Documentation</div>
+                <div class="symbol-info-doc" id="symbol-info-doc">-</div>
+            </div>
+            <div class="modal-actions">
+                <button class="tool-btn" id="symbol-info-close">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 运行时错误调试弹窗 -->
+    <div class="modal-overlay" id="debug-modal">
+        <div class="modal-box" style="width: 580px;">
+            <div class="modal-title" style="color: #ff5566;">Runtime Error</div>
+            <div class="debug-error-message" id="debug-error-message">Unknown error</div>
+
+            <div class="symbol-info-section">
+                <div class="symbol-info-label">Source Location</div>
+                <div class="symbol-info-code" id="debug-source-loc">-</div>
+            </div>
+
+            <div class="symbol-info-section">
+                <div class="symbol-info-label">Backtrace</div>
+                <div class="debug-backtrace" id="debug-backtrace">-</div>
+            </div>
+
+            <div class="symbol-info-section">
+                <div class="symbol-info-label">Restart Options</div>
+                <div class="debug-restarts" id="debug-restarts"></div>
+            </div>
+
+            <div class="modal-actions">
+                <button class="tool-btn" id="debug-close-btn">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 启动REPL选择弹窗 -->
+    <div class="modal-overlay" id="repl-select-modal">
+        <div class="modal-box" style="width: 360px;">
+            <div class="modal-title">Start REPL Session</div>
+            <div class="repl-select-list" id="repl-select-list"></div>
+            <div class="modal-actions">
+                <button class="tool-btn" id="repl-select-cancel">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 全局右键菜单 -->
+    <div class="context-menu" id="context-menu"></div>
+
+    <script src="js/editor/registry.js"></script>
+    <script src="js/editor/languages/commonlisp/syntax.js"></script>
+    <script src="js/editor/languages/commonlisp/specs.js"></script>
+    <script src="js/editor/languages/commonlisp/indent.js"></script>
+    <script src="js/editor/languages/commonlisp.js"></script>
+    <script src="js/app.js"></script>
+</body>
+
+</html>

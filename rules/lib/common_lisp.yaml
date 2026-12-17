@@ -1,0 +1,127 @@
+# Common Lisp 语言族公共规则：所有 Common Lisp 解释器都继承这里
+# 只放"属于语言、不属于某个解释器"的内容
+kind: language
+language: common_lisp
+
+supported_extensions:
+  - .lisp
+  - .lsp
+  - .cl
+
+editor:
+  module: commonlisp
+  tab_size: 2
+  indent_unit: 2
+  use_spaces: true
+
+  formatting:
+    default_indent: 2
+    body_indent: 2
+    call_arg_indent: 4
+    align_close_paren: false
+    max_line_length: 100
+    string_break_indent: 2
+
+    # 1. 主体缩进类：形式头之后统一 body_indent
+    special_forms_body:
+      - defun
+      - defmacro
+      - defvar
+      - defparameter
+      - defconstant
+      - defmethod
+      - defgeneric
+      - defclass
+      - defstruct
+      - deftype
+      - defcondition
+      - let
+      - let*
+      - flet
+      - labels
+      - macrolet
+      - symbol-macrolet
+      - multiple-value-bind
+      - multiple-value-prog1
+      - with-slots
+      - with-accessors
+      - with-open-file
+      - with-output-to-string
+      - with-input-from-string
+      - when
+      - unless
+      - block
+      - tagbody
+      - unwind-protect
+      - lambda
+      - function
+      - prog
+      - progv
+      - progn
+      - dotimes
+      - dolist
+
+    # 2. 条件分支类：所有分支统一对齐
+    special_forms_conditional:
+      - if
+      - cond
+      - case
+      - ecase
+      - ccase
+      - typecase
+      - handler-case
+      - restart-case
+
+    # 3. 参数对齐类：换行后与第一个实参对齐
+    special_forms_call:
+      - format
+      - print
+      - princ
+      - write
+      - read
+      - open
+      - make-hash-table
+      - make-array
+      - make-string
+      - cons
+      - list
+      - list*
+      - append
+      - mapcar
+      - mapcan
+      - maphash
+      - reduce
+      - every
+      - some
+      - remove
+      - remove-if
+      - remove-if-not
+      - subseq
+      - concatenate
+      - string=
+      - string-equal
+      - equal
+      - eql
+      - eq
+      - '='
+      - '+'
+      - '-'
+      - '*'
+      - '/'
+      - '>'
+      - '<'
+      - '>='
+      - '<='
+      - and
+      - or
+      - not
+      - 'null'
+
+    # 4. 循环控制类：循环体统一缩进，子句对齐
+    special_forms_loop:
+      - loop
+      - do
+      - do*
+      - do-symbols
+      - do-packages
+      - loop-finish

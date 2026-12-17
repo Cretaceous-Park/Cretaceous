@@ -1,0 +1,29 @@
+# Common Lisp / SBCL 解释器规则：语言级内容继承 rules/lib/common_lisp.yaml
+kind: interpreter
+extends: lib/common_lisp
+
+language: common_lisp
+interpreter: sbcl
+description: Steel Bank Common Lisp
+
+exec_names:
+  windows:
+    - sbcl.exe
+  macos:
+    - sbcl
+  linux:
+    - sbcl
+
+backend_file: common_lisp_sbcl.lisp
+load_script_args:
+  - --load
+startup_args:
+  - --noinform
+
+capabilities:
+  - asdf
+
+# 如有需要，只写与语言族不同的部分（深合并，标量覆盖、映射递归、列表整体替换）
+# editor:
+#   formatting:
+#     body_indent: 2
