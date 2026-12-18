@@ -14,6 +14,40 @@
 
 (in-package #:cretaceous-sbcl)
 
+; 宏
+(defmacro with-io-lock ((lock) &body body)
+  "io-lock 的可重入包装。
+
+   SIGNAL 时 handler-bind 的处理器是在栈展开之前执行的，此时锁仍在当前线程手里。
+   如果处理器里要发调试事件（同样需要 io-lock），用普通的 with-mutex 就会自锁死。
+   这里记录本线程已持有的锁：重复进入时直接执行 body，不再加锁。"
+  (let ((lock-var (gensym "LOCK")))
+    `(let ((,lock-var ,lock))
+       (if (member ,lock-var *held-locks* :test #'eq)
+           (progn ,@body)
+           (with-mutex (,lock-var)
+             (let ((*held-locks* (cons ,lock-var *held-locks*)))
+               ,@body))))))
+
+; 全局变量
+(defvar *current-form-index* nil
+  "当前正在求值的顶层表单序号（从 0 开始），供错误定位使用")
+
+(defvar *current-form-line* nil
+  "当前顶层表单在本次提交代码中的行号（从 1 开始）")
+
+(defvar *current-form-col* nil
+  "当前顶层表单在本次提交代码中的列号（从 1 开始）")
+
+(defvar *current-form-line-end* nil
+  "当前顶层表单的结束行（在本次提交代码中的行号，从 1 开始）")
+
+(defvar *held-locks* nil
+  "当前线程已持有的锁列表。
+
+   特殊变量，let 绑定是线程局部的：每个线程看到的是自己那份，
+   所以既能判断「本线程是否已持锁」，又不需要依赖任何线程 API。")
+
 ; 类
 (defclass realtime-output-stream (fundamental-character-output-stream)
   ((buffer :initform (make-string-output-stream) :reader stream-buffer)
@@ -44,7 +78,7 @@
         (client (client-stream stream)))
     (let ((content (get-output-stream-string buffer)))
       (when (plusp (length content))
-        (with-mutex (lock)
+        (with-io-lock (lock)
           (format client "~a~%" (base64-encode content))
           (force-output client))))))
 
@@ -75,19 +109,6 @@
     (when (> (input-pos stream) 0)
       (decf (input-pos stream)))
     nil))
-
-; 全局变量
-(defvar *current-form-index* nil
-  "当前正在求值的顶层表单序号（从 0 开始），供错误定位使用")
-
-(defvar *current-form-line* nil
-  "当前顶层表单在本次提交代码中的行号（从 1 开始）")
-
-(defvar *current-form-col* nil
-  "当前顶层表单在本次提交代码中的列号（从 1 开始）")
-
-(defvar *current-form-line-end* nil
-  "当前顶层表单的结束行（在本次提交代码中的行号，从 1 开始）")
       
 ; 函数
 (defun base64-encode-char (value)
@@ -101,8 +122,11 @@
       ((= value 63) (char-code #\/)))))
 
 (defun base64-encode (input-string)
-  "原始字符串编码为Base64字符串"
-  (let* ((bytes (map 'vector #'char-code input-string))
+  "把字符串按 UTF-8 编码成字节，再做 Base64。
+
+   必须按字节编码：中文一个字符占 3 个字节，以前直接把 char-code 当字节用，
+   遇到非 ASCII 会算出超出 6 位的值，base64-encode-char 返回 NIL 直接报错。"
+  (let* ((bytes (sb-ext:string-to-octets input-string :external-format :utf-8))
          (len (length bytes))
          (result (make-string-output-stream)))
     (loop for i from 0 below len by 3
@@ -138,22 +162,27 @@
     (t 0)))
 
 (defun base64-decode (encoded-string)
-  "Base64字符串解码为原始字符串"
+  "Base64 字符串解码成字符串。
+
+   Base64 里的内容一律是 UTF-8 字节流（前端 Python 侧按 UTF-8 编码后送过来），
+   所以先解成字节向量，再按 UTF-8 还原成字符串；否则中文会变成一串乱码字符。"
   (let* ((cleaned (remove #\Newline (remove #\Return encoded-string)))
          (len (length cleaned))
-         (result (make-array (* 3 (floor len 4)) :element-type 'character :fill-pointer 0)))
+         (bytes (make-array (* 3 (floor len 4)) :element-type '(unsigned-byte 8)
+                                                 :fill-pointer 0)))
     (loop for i from 0 below len by 4
           for c1 = (base64-decode-char (char cleaned i))
           for c2 = (base64-decode-char (char cleaned (+ i 1)))
           for c3 = (base64-decode-char (char cleaned (+ i 2)))
           for c4 = (base64-decode-char (char cleaned (+ i 3)))
           do
-          (vector-push (code-char (logior (ash c1 2) (ash c2 -4))) result)
+          (vector-push (logand (logior (ash c1 2) (ash c2 -4)) #xFF) bytes)
           (when c3
-            (vector-push (code-char (logior (ash (logand c2 #x0F) 4) (ash c3 -2))) result))
+            (vector-push (logand (logior (ash (logand c2 #x0F) 4) (ash c3 -2)) #xFF) bytes))
           (when c4
-            (vector-push (code-char (logior (ash (logand c3 #x03) 6) c4)) result)))
-    (coerce result 'string)))
+            (vector-push (logand (logior (ash (logand c3 #x03) 6) c4) #xFF) bytes)))
+    (sb-ext:octets-to-string (coerce bytes '(vector (unsigned-byte 8)))
+                             :external-format :utf-8)))
 
 (defun json-escape (str)
   "简易JSON生成，仅支持字符串、数组、对象，满足内省需求"
@@ -333,7 +362,7 @@
     (destructuring-bind (cmd &rest rest) args
       (flet ((send-result (json-str)
                 ;;; 结果加前缀，Python 侧通过前缀识别为环境查询响应
-                (with-mutex (io-lock)
+                (with-io-lock (io-lock)
                   (format client-stream "~a~%"
                           (base64-encode (concatenate 'string "ENV_RESULT|" json-str)))
                   (force-output client-stream))))
@@ -404,7 +433,7 @@
   (let ((args (split-string-by #\| cmd-text)))
     (destructuring-bind (cmd &rest rest) args
       (flet ((send-result (json-str)
-               (with-mutex (io-lock)
+               (with-io-lock (io-lock)
                  (format client-stream "~a~%"
                          (base64-encode (concatenate 'string "ASDF_RESULT|" json-str)))
                  (force-output client-stream))))
@@ -484,13 +513,13 @@
     ;;; 封装：安全发送调试事件（任何错误都不抛出） 
     (flet ((send-main-text (text)
               (handler-case
-                  (with-mutex (io-lock)
+                  (with-io-lock (io-lock)
                     (format client-stream "~a~%" (base64-encode text))
                     (force-output client-stream))
                 (error ())))
            (send-debug-event (event-json)
              (handler-case
-                 (with-mutex (io-lock)
+                 (with-io-lock (io-lock)
                    (format client-stream "~a~%"
                            (base64-encode (concatenate 'string "DEBUG_EVENT|" event-json)))
                    (force-output client-stream))
@@ -624,7 +653,7 @@
                    (terminate-thread execution-thread)
                    (setf execution-thread nil)
                    (force-output output-stream)
-                   (with-mutex (io-lock)
+                   (with-io-lock (io-lock)
                      (format client-stream "~a~%"
                              (base64-encode ";; Execution interrupted.~%"))
                      (force-output client-stream))))
@@ -667,7 +696,7 @@
                    (handle-asdf-command cmd-text output-stream client-stream io-lock)))
 
                 (t
-                 (with-mutex (io-lock)
+                 (with-io-lock (io-lock)
                    (format client-stream "~a~%"
                            (base64-encode "ERROR: Unknown command~%"))
                    (force-output client-stream))))))))))

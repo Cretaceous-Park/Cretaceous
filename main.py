@@ -66,6 +66,10 @@ Cretaceous IDE - 面向REPL交互的轻量多语言IDE
 
 # todo：文件加载执行后，补全列表好像没有自动刷新实现，有时候要手动展开查看一下才能刷新
 
+# todo：测试01-cd-database.lisp，在(cd-db:demo)中会发生卡住的问题，列表输出不完，再执行就无响应了
+# todo：测试02-unit-test-framework.lisp，在(mini-test:demo)中也卡住了，没有返回结果
+
+
 import sys
 from pathlib import Path
 
@@ -156,7 +160,7 @@ class CretaceousAPI:
         return text
 
     # ---------- 导出方法 ----------
-    def set_window(self, window):
+    def _set_window(self, window):
         """注入窗口对象，用于JS回调"""
         self._window = window
 
@@ -586,7 +590,7 @@ if __name__ == "__main__":
         height=800,
         min_size=(800, 600)
     )
-    api.set_window(window)
+    api._set_window(window)
 
     print("If display error, maybe need to install WebView2, please check:")
     print("https://developer.microsoft.com/zh-cn/microsoft-edge/webview2/")
