@@ -1891,37 +1891,8 @@ window.addEventListener('pywebviewready', function () {
     };
     document.getElementById('file-refresh-btn').onclick = () => loadDirectory(currentDir);
 
-    document.getElementById('menu-open-file').onclick = loadFileToEditor;
-    document.getElementById('menu-open-folder').onclick = () => {
-        showFileSelectDialog('Select Workspace Folder', 'folder', (folderPath) => {
-            window.pywebview.api.set_workspace_from_file(folderPath).then(res => {
-                if (res.success) {
-                    setStatus('Workspace: ' + res.workspace);
-                    workspacePath = res.workspace;
-                    updateWorkspaceDisplay(res.workspace);
-                    loadDirectory(res.workspace);
-                } else {
-                    setStatus('Failed: ' + res.message, true);
-                }
-            });
-        });
-    };
-
-    document.getElementById('menu-save').onclick = saveCurrentFile;
-    document.getElementById('menu-save-as').onclick = saveFileAs;
-    document.getElementById('menu-new-file').onclick = createFile;
-    document.getElementById('menu-new-folder').onclick = createFolder;
     document.getElementById('new-file-btn').onclick = createFile;
     document.getElementById('new-folder-btn').onclick = createFolder;
-
-    // Edit 菜单
-    document.getElementById('menu-undo').onclick = () => codeEditor.undo();
-    document.getElementById('menu-redo').onclick = () => codeEditor.redo();
-    document.getElementById('menu-cut').onclick = () => codeEditor.execCommand('cut');
-    document.getElementById('menu-copy').onclick = () => codeEditor.execCommand('copy');
-    document.getElementById('menu-paste').onclick = () => codeEditor.execCommand('paste');
-    document.getElementById('menu-select-all').onclick = () => codeEditor.execCommand('selectAll');
-    document.getElementById('menu-format').onclick = formatCurrentCode;
 
     // 选择弹窗按钮
     document.getElementById('file-select-up').onclick = () => {
@@ -1956,25 +1927,6 @@ window.addEventListener('pywebviewready', function () {
             closeFileSelectDialog();
         }
     };
-
-    document.getElementById('menu-set-workspace').onclick = () => {
-        if (!activeTab || !activeTab.path) {
-            setStatus('No file opened', true);
-            return;
-        }
-        window.pywebview.api.set_workspace_from_file(activeTab.path).then(res => {
-            if (res.success) {
-                setStatus('Workspace: ' + res.workspace);
-                workspacePath = res.workspace;
-                updateWorkspaceDisplay(res.workspace);
-                loadDirectory(res.workspace);
-            } else {
-                setStatus('Failed: ' + res.message, true);
-            }
-        });
-    };
-
-    document.getElementById('menu-exit').onclick = () => window.close();
 
     document.getElementById('create-modal-cancel').onclick = closeCreateModal;
     document.getElementById('create-modal-ok').onclick = () => {
@@ -2199,5 +2151,110 @@ window.addEventListener('pywebviewready', function () {
         // 窗口大小变化时自动刷新高度
         window.addEventListener('resize', () => codeEditor.refresh());
     }, 50);
+
+
+    /* ===== 命令注册：菜单与快捷键共用同一份定义 ===== */
+    (function registerCommands() {
+        const C = window.Cretaceous && window.Cretaceous.Commands;
+        if (!C) {
+            console.warn('[app] 命令层未加载，菜单和快捷键不可用');
+            return;
+        }
+
+        // 选工作区文件夹（原菜单内联逻辑，抽出来复用）
+        function openWorkspaceDialog() {
+            showFileSelectDialog('Select Workspace Folder', 'folder', function (folderPath) {
+                window.pywebview.api.set_workspace_from_file(folderPath).then(function (res) {
+                    if (res.success) {
+                        setStatus('Workspace: ' + res.workspace);
+                        workspacePath = res.workspace;
+                        updateWorkspaceDisplay(res.workspace);
+                        loadDirectory(res.workspace);
+                    } else {
+                        setStatus('Failed: ' + res.message, true);
+                    }
+                });
+            });
+        }
+
+        // 把当前文件所在目录设为工作区
+        function setWorkspaceFromActiveFile() {
+            if (!activeTab || !activeTab.path) {
+                setStatus('No file opened', true);
+                return;
+            }
+            window.pywebview.api.set_workspace_from_file(activeTab.path).then(function (res) {
+                if (res.success) {
+                    setStatus('Workspace: ' + res.workspace);
+                    workspacePath = res.workspace;
+                    updateWorkspaceDisplay(res.workspace);
+                    loadDirectory(res.workspace);
+                } else {
+                    setStatus('Failed: ' + res.message, true);
+                }
+            });
+        }
+
+        function clickIfPresent(id) {
+            const el = document.getElementById(id);
+            if (el) el.click();
+        }
+
+        C.registerAll([
+            /* ---- 文件 ---- */
+            { id: 'file.new', label: 'New File', keys: 'Ctrl+N', run: createFile },
+            { id: 'file.newTab', label: 'New Editor Tab', keys: 'Ctrl+T', run: createNewEditorTab },
+            { id: 'file.newFolder', label: 'New Folder', run: createFolder },
+            { id: 'file.open', label: 'Open File', keys: 'Ctrl+O', run: loadFileToEditor },
+            { id: 'file.openFolder', label: 'Open Folder', keys: 'Ctrl+Shift+O', run: openWorkspaceDialog },
+            { id: 'file.save', label: 'Save', keys: 'Ctrl+S', run: saveCurrentFile },
+            { id: 'file.saveAs', label: 'Save As', keys: 'Ctrl+Shift+S', run: saveFileAs },
+            {
+                id: 'file.closeTab', label: 'Close Tab', keys: 'Ctrl+W',
+                when: function () { return !!activeTab; },
+                run: function () { if (activeTab) closeTab(activeTab); }
+            },
+            { id: 'file.setWorkspace', label: 'Set as Workspace', run: setWorkspaceFromActiveFile },
+            { id: 'file.exit', label: 'Exit', run: function () { window.close(); } },
+
+            /* ---- 编辑 ----
+             * bind:false：只在菜单里显示快捷键，不抢按键。
+             * Ctrl+Z / Ctrl+C / Ctrl+V 必须留给 CodeMirror 和系统原生处理，
+             * 否则 REPL 输入框里按 Ctrl+Z 会误操作代码编辑器。 */
+            { id: 'edit.undo', label: 'Undo', keys: 'Ctrl+Z', bind: false, scope: 'editor', run: function () { codeEditor.undo(); } },
+            { id: 'edit.redo', label: 'Redo', keys: 'Ctrl+Y', bind: false, scope: 'editor', run: function () { codeEditor.redo(); } },
+            { id: 'edit.cut', label: 'Cut', keys: 'Ctrl+X', bind: false, scope: 'editor', run: function () { codeEditor.execCommand('cut'); } },
+            { id: 'edit.copy', label: 'Copy', keys: 'Ctrl+C', bind: false, scope: 'editor', run: function () { codeEditor.execCommand('copy'); } },
+            { id: 'edit.paste', label: 'Paste', keys: 'Ctrl+V', bind: false, scope: 'editor', run: function () { codeEditor.execCommand('paste'); } },
+            { id: 'edit.selectAll', label: 'Select All', keys: 'Ctrl+A', bind: false, scope: 'editor', run: function () { codeEditor.execCommand('selectAll'); } },
+            { id: 'edit.format', label: 'Format Code', keys: 'Ctrl+Alt+L', run: formatCurrentCode },
+
+            /* ---- 视图 ---- */
+            { id: 'view.leftSidebar', label: 'Toggle Left Sidebar', keys: 'Ctrl+B', run: function () { toggleLeftBtn.click(); } },
+            { id: 'view.rightSidebar', label: 'Toggle Right Sidebar', keys: 'Ctrl+E', run: function () { toggleRightBtn.click(); } },
+            {
+                id: 'view.wordWrap', label: 'Toggle Word Wrap', keys: 'Alt+Z',
+                run: function () {
+                    if (!codeEditor) return;
+                    codeEditor.setOption('lineWrapping', !codeEditor.getOption('lineWrapping'));
+                }
+            },
+            { id: 'view.refresh', label: 'Refresh Layout', run: function () { if (codeEditor) codeEditor.refresh(); } },
+
+            /* ---- 工作区 ---- */
+            { id: 'ws.setWorkspace', label: 'Set as Workspace', run: setWorkspaceFromActiveFile },
+            { id: 'ws.refreshFiles', label: 'Refresh File Tree', keys: 'Ctrl+R', run: function () { loadDirectory(currentDir); } },
+            { id: 'ws.refreshEnv', label: 'Refresh Environment', run: function () { loadEnvPackages(); } },
+            { id: 'ws.refreshAsdf', label: 'Refresh ASDF Systems', run: function () { loadAsdfSystems(); } },
+            { id: 'ws.runFile', label: 'Run File', keys: 'F5', run: runFile },
+            { id: 'ws.runSelection', label: 'Run Selection', keys: 'Shift+F5', run: runSelection },
+            { id: 'ws.newRepl', label: 'New REPL', keys: 'Ctrl+Shift+R', run: showReplSelectDialog },
+            { id: 'ws.clearRepl', label: 'Clear REPL Output', run: function () { clickIfPresent('clear-btn'); } },
+            { id: 'ws.interruptRepl', label: 'Interrupt', run: function () { clickIfPresent('interrupt-btn'); } },
+            { id: 'ws.restartRepl', label: 'Restart REPL', run: function () { clickIfPresent('restart-btn'); } }
+        ]);
+
+        C.bindMenus();
+    })();
 
 });

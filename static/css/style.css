@@ -409,6 +409,26 @@ body::after {
     text-shadow: 0 0 6px var(--text-primary);
 }
 
+.dropdown-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.menu-shortcut {
+    margin-left: auto;
+    padding-left: 28px;
+    font-family: var(--font-mono), serif;
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 0.3px;
+}
+
+.dropdown-item.disabled {
+    opacity: 0.45;
+    pointer-events: none;
+}
+
 .dropdown-divider {
     height: 1px;
     background: var(--border-color);

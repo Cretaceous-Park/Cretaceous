@@ -23,40 +23,72 @@
     <!-- 菜单栏 -->
     <div class="menu-bar">
         <div class="menu-item">
-            File
-            <div class="dropdown-menu" id="file-menu">
-                <div class="dropdown-item" id="menu-new-file">New File</div>
-                <div class="dropdown-item" id="menu-new-folder">New Folder</div>
+            <span>File</span>
+            <div class="dropdown-menu">
+                <div class="dropdown-item" data-cmd="file.new">New File</div>
+                <div class="dropdown-item" data-cmd="file.newTab">New Editor Tab</div>
+                <div class="dropdown-item" data-cmd="file.newFolder">New Folder</div>
                 <div class="dropdown-divider"></div>
-                <div class="dropdown-item" id="menu-open-file">Open File...</div>
-                <div class="dropdown-item" id="menu-open-folder">Open Folder...</div>
+                <div class="dropdown-item" data-cmd="file.open">Open File...</div>
+                <div class="dropdown-item" data-cmd="file.openFolder">Open Folder...</div>
                 <div class="dropdown-divider"></div>
-                <div class="dropdown-item" id="menu-save">Save</div>
-                <div class="dropdown-item" id="menu-save-as">Save As...</div>
+                <div class="dropdown-item" data-cmd="file.save">Save</div>
+                <div class="dropdown-item" data-cmd="file.saveAs">Save As...</div>
                 <div class="dropdown-divider"></div>
-                <div class="dropdown-item" id="menu-set-workspace">Set as Workspace</div>
-                <div class="dropdown-item" id="menu-exit">Exit</div>
+                <div class="dropdown-item" data-cmd="file.closeTab">Close Tab</div>
+                <div class="dropdown-divider"></div>
+                <div class="dropdown-item" data-cmd="file.setWorkspace">Set as Workspace</div>
+                <div class="dropdown-item" data-cmd="file.exit">Exit</div>
             </div>
         </div>
         <div class="menu-item">
             <span>Edit</span>
             <div class="dropdown-menu">
-                <div class="dropdown-item" id="menu-undo">Undo</div>
-                <div class="dropdown-item" id="menu-redo">Redo</div>
+                <div class="dropdown-item" data-cmd="edit.undo">Undo</div>
+                <div class="dropdown-item" data-cmd="edit.redo">Redo</div>
                 <div class="dropdown-divider"></div>
-                <div class="dropdown-item" id="menu-cut">Cut</div>
-                <div class="dropdown-item" id="menu-copy">Copy</div>
-                <div class="dropdown-item" id="menu-paste">Paste</div>
+                <div class="dropdown-item" data-cmd="edit.cut">Cut</div>
+                <div class="dropdown-item" data-cmd="edit.copy">Copy</div>
+                <div class="dropdown-item" data-cmd="edit.paste">Paste</div>
                 <div class="dropdown-divider"></div>
-                <div class="dropdown-item" id="menu-select-all">Select All</div>
+                <div class="dropdown-item" data-cmd="edit.selectAll">Select All</div>
                 <div class="dropdown-divider"></div>
-                <div class="dropdown-item" id="menu-format">Format Code</div>
+                <div class="dropdown-item" data-cmd="edit.format">Format Code</div>
             </div>
         </div>
-        <div class="menu-item">View</div>
-        <div class="menu-item">Workspace</div>
-        <div class="menu-item">Help</div>
+        <div class="menu-item">
+            <span>View</span>
+            <div class="dropdown-menu">
+                <div class="dropdown-item" data-cmd="view.leftSidebar">Toggle Left Sidebar</div>
+                <div class="dropdown-item" data-cmd="view.rightSidebar">Toggle Right Sidebar</div>
+                <div class="dropdown-divider"></div>
+                <div class="dropdown-item" data-cmd="view.wordWrap">Toggle Word Wrap</div>
+                <div class="dropdown-item" data-cmd="view.refresh">Refresh Layout</div>
+            </div>
+        </div>
+        <div class="menu-item">
+            <span>Workspace</span>
+            <div class="dropdown-menu">
+                <div class="dropdown-item" data-cmd="ws.setWorkspace">Set as Workspace</div>
+                <div class="dropdown-divider"></div>
+                <div class="dropdown-item" data-cmd="ws.refreshFiles">Refresh File Tree</div>
+                <div class="dropdown-item" data-cmd="ws.refreshEnv">Refresh Environment</div>
+                <div class="dropdown-item" data-cmd="ws.refreshAsdf">Refresh ASDF Systems</div>
+                <div class="dropdown-divider"></div>
+                <div class="dropdown-item" data-cmd="ws.runFile">Run File</div>
+                <div class="dropdown-item" data-cmd="ws.runSelection">Run Selection</div>
+                <div class="dropdown-divider"></div>
+                <div class="dropdown-item" data-cmd="ws.newRepl">New REPL</div>
+                <div class="dropdown-item" data-cmd="ws.clearRepl">Clear REPL Output</div>
+                <div class="dropdown-item" data-cmd="ws.interruptRepl">Interrupt</div>
+                <div class="dropdown-item" data-cmd="ws.restartRepl">Restart REPL</div>
+            </div>
+        </div>
+        <div class="menu-item">
+            <span>Help</span>
+        </div>
     </div>
+
 
     <!-- 工具栏 -->
     <div class="toolbar">
@@ -297,6 +329,7 @@
     <div class="context-menu" id="context-menu"></div>
 
     <script src="js/core/bridge.js"></script>
+    <script src="js/core/commands.js"></script>
     <script src="js/editor/registry.js"></script>
     <script src="js/editor/languages/commonlisp/syntax.js"></script>
     <script src="js/editor/languages/commonlisp/specs.js"></script>
