@@ -562,8 +562,6 @@ class CretaceousAPI:
         except Exception as e:
             return {"success": False, "message": str(e)}
 
-
-
 # ========== 函数 ==========
 def get_static_path():
     """获取前端静态资源路径，兼容开发与打包环境"""
