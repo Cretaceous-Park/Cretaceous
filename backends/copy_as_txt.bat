@@ -1,1 +1,0 @@
-COPY common_lisp_sbcl.lisp common_lisp_sbcl.txt

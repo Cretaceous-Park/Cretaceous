@@ -64,8 +64,6 @@ Cretaceous IDE - 面向REPL交互的轻量多语言IDE
   6. 通信协议采用长度前缀格式，从根本上解决长代码截断问题；后续实现系统设置面板后，支持配置最大传输长度
 """
 
-# todo：格式化和缩进功能有错要重做
-# todo：代码里有大量的语言规则内嵌进去了，后续要重构分离出去
 # todo：文件加载执行后，补全列表好像没有自动刷新实现，有时候要手动展开查看一下才能刷新
 
 import sys
@@ -77,6 +75,7 @@ from core.config import RuleManager
 from core.detector import InterpreterDetector
 from core.session import ReplSession, SessionStatus
 from core.file_manager import FileManager
+from core.bridge import harden_api
 
 
 # ========== 类 ==========
@@ -580,6 +579,7 @@ def get_static_path():
 # ========== 运行 ==========
 if __name__ == "__main__":
     api = CretaceousAPI()
+    harden_api(api)
     window = webview.create_window(
         "Cretaceous IDE",
         url=str(get_static_path()),
