@@ -10,7 +10,7 @@
 (defpackage #:cretaceous-sbcl
   (:use #:cl #:sb-bsd-sockets #:sb-thread #:sb-gray)
   (:export
-    #:start-server))
+   #:start-server))
 
 (in-package #:cretaceous-sbcl)
 
@@ -109,17 +109,17 @@
     (when (> (input-pos stream) 0)
       (decf (input-pos stream)))
     nil))
-      
+
 ; 函数
 (defun base64-encode-char (value)
   "6位数值转Base64字符"
   (code-char
-    (cond
-      ((< value 26) (+ value (char-code #\A)))
-      ((< value 52) (+ (- value 26) (char-code #\a)))
-      ((< value 62) (+ (- value 52) (char-code #\0)))
-      ((= value 62) (char-code #\+))
-      ((= value 63) (char-code #\/)))))
+   (cond
+     ((< value 26) (+ value (char-code #\A)))
+     ((< value 52) (+ (- value 26) (char-code #\a)))
+     ((< value 62) (+ (- value 52) (char-code #\0)))
+     ((= value 62) (char-code #\+))
+     ((= value 63) (char-code #\/)))))
 
 (defun base64-encode (input-string)
   "把字符串按 UTF-8 编码成字节，再做 Base64。
@@ -134,20 +134,20 @@
           for b2 = (if (< (+ i 1) len) (aref bytes (+ i 1)) nil)
           for b3 = (if (< (+ i 2) len) (aref bytes (+ i 2)) nil)
           do
-          (write-char (base64-encode-char (ash b1 -2)) result)
-          (if b2
-              (write-char (base64-encode-char (logior (ash (logand b1 #x03) 4) (ash b2 -4))) result)
-              (progn
-                (write-char (base64-encode-char (ash (logand b1 #x03) 4)) result)
-                (write-string "==" result)
-                (return)))
-          (if b3
-              (progn
-                (write-char (base64-encode-char (logior (ash (logand b2 #x0F) 2) (ash b3 -6))) result)
-                (write-char (base64-encode-char (logand b3 #x3F)) result))
-              (progn
-                (write-char (base64-encode-char (ash (logand b2 #x0f) 2)) result)
-                (write-char #\= result))))
+             (write-char (base64-encode-char (ash b1 -2)) result)
+             (if b2
+                 (write-char (base64-encode-char (logior (ash (logand b1 #x03) 4) (ash b2 -4))) result)
+                 (progn
+                   (write-char (base64-encode-char (ash (logand b1 #x03) 4)) result)
+                   (write-string "==" result)
+                   (return)))
+             (if b3
+                 (progn
+                   (write-char (base64-encode-char (logior (ash (logand b2 #x0F) 2) (ash b3 -6))) result)
+                   (write-char (base64-encode-char (logand b3 #x3F)) result))
+                 (progn
+                   (write-char (base64-encode-char (ash (logand b2 #x0f) 2)) result)
+                   (write-char #\= result))))
     (get-output-stream-string result)))
 
 (defun base64-decode-char (char)
@@ -169,18 +169,18 @@
   (let* ((cleaned (remove #\Newline (remove #\Return encoded-string)))
          (len (length cleaned))
          (bytes (make-array (* 3 (floor len 4)) :element-type '(unsigned-byte 8)
-                                                 :fill-pointer 0)))
+                            :fill-pointer 0)))
     (loop for i from 0 below len by 4
           for c1 = (base64-decode-char (char cleaned i))
           for c2 = (base64-decode-char (char cleaned (+ i 1)))
           for c3 = (base64-decode-char (char cleaned (+ i 2)))
           for c4 = (base64-decode-char (char cleaned (+ i 3)))
           do
-          (vector-push (logand (logior (ash c1 2) (ash c2 -4)) #xFF) bytes)
-          (when c3
-            (vector-push (logand (logior (ash (logand c2 #x0F) 4) (ash c3 -2)) #xFF) bytes))
-          (when c4
-            (vector-push (logand (logior (ash (logand c3 #x03) 6) c4) #xFF) bytes)))
+             (vector-push (logand (logior (ash c1 2) (ash c2 -4)) #xFF) bytes)
+             (when c3
+               (vector-push (logand (logior (ash (logand c2 #x0F) 4) (ash c3 -2)) #xFF) bytes))
+             (when c4
+               (vector-push (logand (logior (ash (logand c3 #x03) 6) c4) #xFF) bytes)))
     (sb-ext:octets-to-string (coerce bytes '(vector (unsigned-byte 8)))
                              :external-format :utf-8)))
 
@@ -189,11 +189,11 @@
   (with-output-to-string (s)
     (loop for ch across str
           do (case ch
-                (#\" (write-string "\\\"" s))
-                (#\\ (write-string "\\\\" s))
-                (#\newline (write-string "\\n" s))
-                (#\tab (write-string "\\t" s))
-                (t (write-char ch s))))))
+               (#\" (write-string "\\\"" s))
+               (#\\ (write-string "\\\\" s))
+               (#\newline (write-string "\\n" s))
+               (#\tab (write-string "\\t" s))
+               (t (write-char ch s))))))
 
 (defun json-string (str)
   (concatenate 'string "\"" (json-escape str) "\""))
@@ -213,7 +213,7 @@
     (if (null parts)
         "{}"
         (concatenate 'string "{"
-                     (reduce (lambda (a b) (concatenate 'string a "," b)) parts) 
+                     (reduce (lambda (a b) (concatenate 'string a "," b)) parts)
                      "}"))))
 
 (defun read-n-chars (stream n)
@@ -268,8 +268,8 @@
         (len (length str)))
     (loop for i from 0 below len
           when (char= (char str i) char)
-          do (push (subseq str start i) parts)
-             (setf start (1+ i))
+            do (push (subseq str start i) parts)
+               (setf start (1+ i))
           finally (push (subseq str start) parts))
     (nreverse parts)))
 
@@ -319,7 +319,7 @@
                 (list :name (string (restart-name r))
                       :report (handler-case (princ-to-string r)
                                 (error () (string (restart-name r))))))
-            (compute-restarts))
+              (compute-restarts))
     (error () '())))
 
 (defun get-backtrace ()
@@ -338,14 +338,14 @@
         ;; 遍历调用栈，找第一个用户 .lisp 文件帧
         (loop for frame in (subseq full-stack 0 (min 20 (length full-stack)))
               when (and (consp frame)
-                          (stringp (first frame))
-                          (search ".lisp" (string-downcase (first frame)))
-                          (not (search "cretaceous" (string-downcase (first frame)))))
-              do (let ((file (first frame))
+                        (stringp (first frame))
+                        (search ".lisp" (string-downcase (first frame)))
+                        (not (search "cretaceous" (string-downcase (first frame)))))
+                do (let ((file (first frame))
                          (line (third frame)))
-                    (when (and line (integerp line) (> line 0))
-                      (setf best-loc (format nil "~a:~d" file line))
-                      (return best-loc))))
+                     (when (and line (integerp line) (> line 0))
+                       (setf best-loc (format nil "~a:~d" file line))
+                       (return best-loc))))
         best-loc)
     (error () "")))
 
@@ -362,16 +362,16 @@
     (destructuring-bind (cmd &rest rest) args
       (flet ((send-result (json-str)
                 ;;; 结果加前缀，Python 侧通过前缀识别为环境查询响应
-                (with-io-lock (io-lock)
-                  (format client-stream "~a~%"
-                          (base64-encode (concatenate 'string "ENV_RESULT|" json-str)))
-                  (force-output client-stream))))
+               (with-io-lock (io-lock)
+                 (format client-stream "~a~%"
+                         (base64-encode (concatenate 'string "ENV_RESULT|" json-str)))
+                 (force-output client-stream))))
         (cond
           ((string= cmd "LIST_PACKAGES")
            ;;; 返回所有包名列表
            (let ((pkgs (sort (mapcar #'package-name (list-all-packages)) #'string-lessp)))
              (send-result (json-array (mapcar #'json-string pkgs)))))
-          
+
           ((string= cmd "LIST_SYMBOLS")
            ;;; 返回指定包的自有符号（导出+内部），排除继承符号
            ;;; 每个符号包含名称、类型、是否导出标记
@@ -387,19 +387,19 @@
                                :exported (symbol-external-p sym pkg))
                          symbols))))
 
-             (setf symbols 
-                   (sort symbols #'string-lessp 
+             (setf symbols
+                   (sort symbols #'string-lessp
                          :key (lambda (x) (string-upcase (getf x :name)))))
              ;;; 转成JSON对象数组
-             (send-result 
-               (json-array
-                 (mapcar (lambda (s)
-                           (json-object
-                             "name" (json-string (getf s :name))
-                             "type" (json-string (getf s :type))
-                             "exported" (json-string (if (getf s :exported) "true" "false"))))
-                         symbols)))))
-          
+             (send-result
+              (json-array
+               (mapcar (lambda (s)
+                         (json-object
+                          "name" (json-string (getf s :name))
+                          "type" (json-string (getf s :type))
+                          "exported" (json-string (if (getf s :exported) "true" "false"))))
+                       symbols)))))
+
           ((string= cmd "SYMBOL_INFO")
            ;;; 返回符号完整信息：类型、参数列表、文档
            (let* ((pkg-name (first rest))
@@ -416,14 +416,14 @@
                           (args-str (if args (prin1-to-string args) "")))
                      (setf result
                            (json-object
-                             "name" (json-string (symbol-name sym))
-                             "package" (json-string pkg-name)
-                             "types" (json-array (mapcar #'json-string types))
-                             "arglist" (json-string args-str)
-                             "documentation" (json-string doc)
-                             "variable_doc" (json-string var-doc)))))))
-               (send-result result)))
-                
+                            "name" (json-string (symbol-name sym))
+                            "package" (json-string pkg-name)
+                            "types" (json-array (mapcar #'json-string types))
+                            "arglist" (json-string args-str)
+                            "documentation" (json-string doc)
+                            "variable_doc" (json-string var-doc)))))))
+             (send-result result)))
+
           (t
            (send-result "{}")))))))
 
@@ -461,7 +461,7 @@
                              pairs)))))
              (error ()
                (send-result "[]"))))
-          
+
           ((string= cmd "LOAD_SYSTEM")
            ;;; 加载指定ASDF系统
            (let ((system-name (first rest)))
@@ -469,13 +469,13 @@
                  (progn
                    (asdf:load-system system-name :force t)
                    (send-result (json-object
-                                  "success" (json-string "true")
-                                  "message" (json-string (format nil "System ~a loaded successfully" system-name)))))
+                                 "success" (json-string "true")
+                                 "message" (json-string (format nil "System ~a loaded successfully" system-name)))))
                (error (e)
                  (send-result (json-object
-                                "success" (json-string "false")
-                                "message" (json-string (format nil "~a" e))))))))
-          
+                               "success" (json-string "false")
+                               "message" (json-string (format nil "~a" e))))))))
+
           ((string= cmd "LOAD_ASD_FILE")
            ;;; 加载指定.asd文件
            (let ((file-path (first rest)))
@@ -486,13 +486,13 @@
                           (asd-path (parse-namestring normalized)))
                      (asdf:load-asd asd-path)
                      (send-result (json-object
-                                    "success" (json-string "true")
-                                    "message" (json-string "ASD file loaded successfully")))))
+                                   "success" (json-string "true")
+                                   "message" (json-string "ASD file loaded successfully")))))
                (error (e)
                  (send-result (json-object
-                                "success" (json-string "false")
-                                "message" (json-string (format nil "~a" e))))))))
-          
+                               "success" (json-string "false")
+                               "message" (json-string (format nil "~a" e))))))))
+
           (t
            (send-result "{}")))))))
 
@@ -509,21 +509,21 @@
                                        :lock io-lock
                                        :client-stream client-stream))
          (input-stream (make-instance 'writable-input-stream
-                                       :lock io-lock)))
-    ;;; 封装：安全发送调试事件（任何错误都不抛出） 
+                                      :lock io-lock)))
+    ;;; 封装：安全发送调试事件（任何错误都不抛出）
     (flet ((send-main-text (text)
-              (handler-case
-                  (with-io-lock (io-lock)
-                    (format client-stream "~a~%" (base64-encode text))
-                    (force-output client-stream))
-                (error ())))
+             (handler-case
+                 (with-io-lock (io-lock)
+                   (format client-stream "~a~%" (base64-encode text))
+                   (force-output client-stream))
+               (error ())))
            (send-debug-event (event-json)
              (handler-case
                  (with-io-lock (io-lock)
                    (format client-stream "~a~%"
                            (base64-encode (concatenate 'string "DEBUG_EVENT|" event-json)))
                    (force-output client-stream))
-                (error ())))
+               (error ())))
            ;;; 安全生成调试事件JSON
            (make-debug-json (condition)
              (handler-case
@@ -534,172 +534,172 @@
                         (error-id (format nil "err-~d" (get-internal-real-time)))
                         (restarts-json
                           (json-array
-                            (mapcar (lambda (r)
-                                      (json-object
-                                        "name" (json-string (getf r :name))
-                                        "report" (json-string (getf r :report))))
-                                    restarts))))
+                           (mapcar (lambda (r)
+                                     (json-object
+                                      "name" (json-string (getf r :name))
+                                      "report" (json-string (getf r :report))))
+                                   restarts))))
                    (json-object
-                     "error_id" (json-string error-id)
-                      "message" (json-string msg)
-                      "backtrace" (json-string backtrace)
-                      "source_location" (json-string source-loc)
-                      "form_index" (json-number *current-form-index*)
-                      "form_line" (json-number *current-form-line*)
-                      "form_col" (json-number *current-form-col*)
-                      "form_line_end" (json-number *current-form-line-end*)
-                      "restarts" restarts-json))
-                ;;; 生成失败就返回最小可用事件
-                (error ()
-                  (json-object
-                    "error_id" (json-string "fallback-error")
-                    "message" (json-string (handler-case (format nil "~a" condition)
-                                            (error () "Runtime error")))
-                    "backtrace" (json-string "")
-                    "source_location" (json-string "")
+                    "error_id" (json-string error-id)
+                    "message" (json-string msg)
+                    "backtrace" (json-string backtrace)
+                    "source_location" (json-string source-loc)
                     "form_index" (json-number *current-form-index*)
                     "form_line" (json-number *current-form-line*)
                     "form_col" (json-number *current-form-col*)
                     "form_line_end" (json-number *current-form-line-end*)
-                    "restarts" (json-array '()))))))
-        (loop
-          (let ((header-line (read-line client-stream nil nil)))
-            (when (or (null header-line) (string= header-line ""))
-              (return))
-            (let* ((first-sep (position #\| header-line))
-                   (second-sep (position #\| header-line :start (1+ first-sep)))
-                   (command (subseq header-line 0 first-sep))
-                   (content-length (parse-integer (subseq header-line (1+ first-sep) second-sep)))
-                   (content (read-n-chars client-stream content-length)))
+                    "restarts" restarts-json))
+                ;;; 生成失败就返回最小可用事件
+               (error ()
+                 (json-object
+                  "error_id" (json-string "fallback-error")
+                  "message" (json-string (handler-case (format nil "~a" condition)
+                                           (error () "Runtime error")))
+                  "backtrace" (json-string "")
+                  "source_location" (json-string "")
+                  "form_index" (json-number *current-form-index*)
+                  "form_line" (json-number *current-form-line*)
+                  "form_col" (json-number *current-form-col*)
+                  "form_line_end" (json-number *current-form-line-end*)
+                  "restarts" (json-array '()))))))
+      (loop
+        (let ((header-line (read-line client-stream nil nil)))
+          (when (or (null header-line) (string= header-line ""))
+            (return))
+          (let* ((first-sep (position #\| header-line))
+                 (second-sep (position #\| header-line :start (1+ first-sep)))
+                 (command (subseq header-line 0 first-sep))
+                 (content-length (parse-integer (subseq header-line (1+ first-sep) second-sep)))
+                 (content (read-n-chars client-stream content-length)))
               ;;; 吃掉末尾换行符
-              (read-char client-stream nil nil)
-              (cond
+            (read-char client-stream nil nil)
+            (cond
 
-                ((string= command "EXEC")
+              ((string= command "EXEC")
                  ;;; 终止上一个未完成的执行线程
-                 (when (and execution-thread (thread-alive-p execution-thread))
-                   (terminate-thread execution-thread))
-                 (setf execution-thread nil)
+               (when (and execution-thread (thread-alive-p execution-thread))
+                 (terminate-thread execution-thread))
+               (setf execution-thread nil)
                  ;;; 启动新线程异步执行代码
-                 (setf execution-thread
-                       (make-thread
-                         (lambda ()
-                           (let ((code (base64-decode content)))
-                             (let* ((*standard-output* output-stream)
-                                    (*error-output* output-stream)
-                                    (*standard-input* input-stream)
-                                    (code-stream (make-string-input-stream code))
+               (setf execution-thread
+                     (make-thread
+                      (lambda ()
+                        (let ((code (base64-decode content)))
+                          (let* ((*standard-output* output-stream)
+                                 (*error-output* output-stream)
+                                 (*standard-input* input-stream)
+                                 (code-stream (make-string-input-stream code))
                                     ;;; 错误定位：当前顶层表单的序号与在本次提交代码中的行列
-                                    (*current-form-index* nil)
-                                    (*current-form-line* nil)
-                                    (*current-form-col* nil)
-                                    (eof-mark (list :eof))
-                                    (form-index 0)
-                                    (final-result nil))                               
+                                 (*current-form-index* nil)
+                                 (*current-form-line* nil)
+                                 (*current-form-col* nil)
+                                 (eof-mark (list :eof))
+                                 (form-index 0)
+                                 (final-result nil))
                                ;;; 外层统一加ABORT重启
-                               (restart-case
+                            (restart-case
                                    ;;; 用handler-bind直接捕获错误
-                                   (handler-bind
-                                       ((error
-                                          (lambda (condition)                                           
-                                            (let ((event-json (make-debug-json condition))
-                                                  (error-id (format nil "err-~d" (get-internal-real-time))))
-                                              (send-debug-event event-json)
-                                              (with-mutex (debug-lock)
-                                                (setf current-debug (list :id error-id :condition condition :selected nil))
-                                                (loop while (not (getf current-debug :selected))
-                                                      do (condition-wait debug-waitqueue debug-lock))
-                                                (let ((selected-name (getf current-debug :selected)))
-                                                  (setf current-debug nil)
-                                                  (let ((restart (find selected-name (compute-restarts)
-                                                                       :key #'restart-name
-                                                                       :test #'string-equal)))
-                                                    (when restart
-                                                      (invoke-restart restart)))))))))
+                                (handler-bind
+                                    ((error
+                                       (lambda (condition)
+                                         (let ((event-json (make-debug-json condition))
+                                               (error-id (format nil "err-~d" (get-internal-real-time))))
+                                           (send-debug-event event-json)
+                                           (with-mutex (debug-lock)
+                                             (setf current-debug (list :id error-id :condition condition :selected nil))
+                                             (loop while (not (getf current-debug :selected))
+                                                   do (condition-wait debug-waitqueue debug-lock))
+                                             (let ((selected-name (getf current-debug :selected)))
+                                               (setf current-debug nil)
+                                               (let ((restart (find selected-name (compute-restarts)
+                                                                    :key #'restart-name
+                                                                    :test #'string-equal)))
+                                                 (when restart
+                                                   (invoke-restart restart)))))))))
                                                                           ;;; 逐读逐执行代码；读取前记录起始行列，读取后记录结束行
-                                     (loop
-                                      (let* ((pos-before (or (file-position code-stream) 0))
-                                             (form-start (skip-space-and-comments code pos-before)))
-                                        (multiple-value-bind (line col)
-                                            (line-column-of code form-start)
-                                          (setf *current-form-index* form-index
-                                                *current-form-line* line
-                                                *current-form-col* col
-                                                ; 每轮先清空，避免读取期报错时沿用上一个表单的结束行
-                                                *current-form-line-end* nil))
+                                  (loop
+                                    (let* ((pos-before (or (file-position code-stream) 0))
+                                           (form-start (skip-space-and-comments code pos-before)))
+                                      (multiple-value-bind (line col)
+                                          (line-column-of code form-start)
+                                        (setf *current-form-index* form-index
+                                              *current-form-line* line
+                                              *current-form-col* col
+                                              ; 每轮先清空，避免读取期报错时沿用上一个表单的结束行
+                                              *current-form-line-end* nil))
                                         ;;; read-preserving-whitespace 不会吃掉表单后的空白，
                                         ;;; 所以读完的 file-position 正好在最后一个字符后面一格
-                                        (let ((form (read-preserving-whitespace code-stream nil eof-mark)))
-                                          (when (eq form eof-mark)
-                                            (return))
-                                          (let ((pos-after (or (file-position code-stream) 0)))
-                                            (multiple-value-bind (end-line end-col)
-                                                (line-column-of code (max form-start (1- pos-after)))
-                                              (declare (ignore end-col))
-                                              (setf *current-form-line-end* end-line)))
-                                          (setf final-result (eval form))
-                                          (incf form-index)))))                                
-                                 (abort ()
-                                   :report "Abort current execution"
-                                   (format output-stream ";; Execution aborted.~%")))
-                               
-                               (force-output output-stream)
-                               (format output-stream "=> ~a~%" final-result))))
-                         :name "cretaceous-exec")))
+                                      (let ((form (read-preserving-whitespace code-stream nil eof-mark)))
+                                        (when (eq form eof-mark)
+                                          (return))
+                                        (let ((pos-after (or (file-position code-stream) 0)))
+                                          (multiple-value-bind (end-line end-col)
+                                              (line-column-of code (max form-start (1- pos-after)))
+                                            (declare (ignore end-col))
+                                            (setf *current-form-line-end* end-line)))
+                                        (setf final-result (eval form))
+                                        (incf form-index)))))
+                              (abort ()
+                                :report "Abort current execution"
+                                (format output-stream ";; Execution aborted.~%")))
 
-                ((string= command "INTERRUPT")
+                            (force-output output-stream)
+                            (format output-stream "=> ~a~%" final-result))))
+                      :name "cretaceous-exec")))
+
+              ((string= command "INTERRUPT")
                  ;;; 中断当前运行的代码
-                 (when (and execution-thread (thread-alive-p execution-thread))
-                   (terminate-thread execution-thread)
-                   (setf execution-thread nil)
-                   (force-output output-stream)
-                   (with-io-lock (io-lock)
-                     (format client-stream "~a~%"
-                             (base64-encode ";; Execution interrupted.~%"))
-                     (force-output client-stream))))
-                
-                ((string= command "INPUT")
-                 ;;; 追加输入数据到标准输入流
-                 (let ((input-text (base64-decode content)))
-                   (stream-append-input input-stream input-text)))
-                
-                ((string= command "SET_WORKSPACE")
-                 ;;; 设置工作目录：同时修改进程CWD和Lisp默认路径
-                 (handler-case
-                     (let* ((dir (base64-decode content))
-                            (dir-str (make-string (length dir))))
-                       (replace dir-str dir)
-                       (sb-posix:chdir dir-str)
-                       (setf *default-pathname-defaults*
-                             (pathname (concatenate 'string dir-str "/"))))
-                   (error ())))
-                   
-                ((string= command "ENV")
-                 ;;; 环境内省指令
-                 (let ((cmd-text (base64-decode content)))
-                   (handle-env-command cmd-text output-stream client-stream io-lock)))
-                
-                ((string= command "DEBUG")
-                  ;;; 前端调试动作：指定错误ID与重启名称
-                 (let ((action-text (base64-decode content)))
-                   (destructuring-bind (error-id restart-name) (split-string-by #\| action-text)
-                     (declare (ignore error-id))
-                     (with-mutex (debug-lock)
-                       (when current-debug
-                        ;;; 直接存字符串，后续按名称匹配，不依赖符号包
-                         (setf (getf current-debug :selected) restart-name)
-                         (condition-notify debug-waitqueue))))))
-
-                ((string= command "ASDF")
-                 ;;; ASDF 扩展指令
-                 (let ((cmd-text (base64-decode content)))
-                   (handle-asdf-command cmd-text output-stream client-stream io-lock)))
-
-                (t
+               (when (and execution-thread (thread-alive-p execution-thread))
+                 (terminate-thread execution-thread)
+                 (setf execution-thread nil)
+                 (force-output output-stream)
                  (with-io-lock (io-lock)
                    (format client-stream "~a~%"
-                           (base64-encode "ERROR: Unknown command~%"))
-                   (force-output client-stream))))))))))
+                           (base64-encode ";; Execution interrupted.~%"))
+                   (force-output client-stream))))
+
+              ((string= command "INPUT")
+                 ;;; 追加输入数据到标准输入流
+               (let ((input-text (base64-decode content)))
+                 (stream-append-input input-stream input-text)))
+
+              ((string= command "SET_WORKSPACE")
+                 ;;; 设置工作目录：同时修改进程CWD和Lisp默认路径
+               (handler-case
+                   (let* ((dir (base64-decode content))
+                          (dir-str (make-string (length dir))))
+                     (replace dir-str dir)
+                     (sb-posix:chdir dir-str)
+                     (setf *default-pathname-defaults*
+                           (pathname (concatenate 'string dir-str "/"))))
+                 (error ())))
+
+              ((string= command "ENV")
+                 ;;; 环境内省指令
+               (let ((cmd-text (base64-decode content)))
+                 (handle-env-command cmd-text output-stream client-stream io-lock)))
+
+              ((string= command "DEBUG")
+                  ;;; 前端调试动作：指定错误ID与重启名称
+               (let ((action-text (base64-decode content)))
+                 (destructuring-bind (error-id restart-name) (split-string-by #\| action-text)
+                   (declare (ignore error-id))
+                   (with-mutex (debug-lock)
+                     (when current-debug
+                        ;;; 直接存字符串，后续按名称匹配，不依赖符号包
+                       (setf (getf current-debug :selected) restart-name)
+                       (condition-notify debug-waitqueue))))))
+
+              ((string= command "ASDF")
+                 ;;; ASDF 扩展指令
+               (let ((cmd-text (base64-decode content)))
+                 (handle-asdf-command cmd-text output-stream client-stream io-lock)))
+
+              (t
+               (with-io-lock (io-lock)
+                 (format client-stream "~a~%"
+                         (base64-encode "ERROR: Unknown command~%"))
+                 (force-output client-stream))))))))))
 
 (defun start-server ()
   "启动本地TCP服务，端口由系统自动分配，通过标准输出通知宿主"

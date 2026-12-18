@@ -1055,48 +1055,134 @@
     //
     // 注意：Emacs 是一边算一边改缓冲区，所以第 N 行看到的是"已经修好"的第 N-1 行。
     // 这一点很关键（例如 (list foo opt1 对齐 foo，而 foo 的列取决于上一行是否已修好），
-    // 因此这里每行都基于当前行文本重建缓冲区。
-    // TODO: 大文件可改成"按顶层表单分块重建"以降低开销。
+    // 因此块内每行都基于当前文本重建缓冲区。
+    //
+    // 两个性能要点（原实现是 O(n^2)，大文件几十秒）：
+    //   1) 每行的结构状态 [depth, open, last] 与缩进无关 —— 改行首空格不改括号结构，
+    //      所以整份文件一次扫完即可，不必每行都 parsePartial(0, start)。
+    //   2) 缓冲区按顶层表单切块重建。块通常只有几行到几十行，
+    //      不再是"每改一行就重建整份文件"。
     // ======================================================================
+
+    // 复刻 syntax.js 的 parsePartial 语义，但一次走完全文，
+    // 返回每一行行首处的结构状态 [depth, open, lastSexpStart]
+    function lineStates(buf) {
+        const tokens = buf.tokens;
+        const lineStarts = buf.lineStarts;
+        const count = lineStarts.length;
+        const states = new Array(count);
+        const stack = [];
+        let lastSexpStart = null;
+        let ti = 0;
+
+        // 和 parsePartial 里的 nextCodeToken 一致：文件开头的注释不算一个 sexp
+        while (ti < tokens.length &&
+            (tokens[ti].type === 'comment' || tokens[ti].type === 'blockcomment')) {
+            ti++;
+        }
+
+        for (let ln = 0; ln < count; ln++) {
+            const limit = lineStarts[ln];
+            while (ti < tokens.length && tokens[ti].start < limit) {
+                const t = tokens[ti];
+                ti++;
+                if (t.type === 'prefix') continue;
+                if (t.type === 'open') { stack.push(t.start); continue; }
+                if (t.type === 'close') {
+                    if (stack.length > 0) lastSexpStart = stack.pop();
+                    continue;
+                }
+                // atom / string / char / comment 都照 parsePartial 记
+                lastSexpStart = t.start;
+            }
+            states[ln] = [
+                stack.length,
+                stack.length > 0 ? stack[stack.length - 1] : null,
+                lastSexpStart
+            ];
+        }
+        return states;
+    }
+
+    // 行首是否落在跨行的字符串 / 块注释内部。
+    // 这种行绝对不能当切块边界，否则一个 token 会被劈成两半，块内词法就变了。
+    function protectedLines(buf) {
+        const lineStarts = buf.lineStarts;
+        const flags = new Array(lineStarts.length);
+        for (let i = 0; i < flags.length; i++) flags[i] = false;
+
+        for (let i = 0; i < buf.tokens.length; i++) {
+            const t = buf.tokens[i];
+            if (t.type !== 'string' && t.type !== 'blockcomment') continue;
+            if (t.end <= t.start) continue;
+            const firstLine = buf.lineOf(t.start);
+            const lastLine = buf.lineOf(Math.max(t.start, t.end - 1));
+            for (let ln = firstLine + 1; ln <= lastLine && ln < flags.length; ln++) {
+                if (lineStarts[ln] < t.end) flags[ln] = true;
+            }
+        }
+        return flags;
+    }
+
     function indentRegion(text, optIn) {
         const opt = makeOpts(optIn);
-        const lines = text.replace(/\r\n/g, '\n').split('\n');
+        const src = text.replace(/\r\n/g, '\n');
+        const lines = src.split('\n');
         const stack = [];   // stack[depth] = 该深度上记住的缩进值
-        let curBuf = S.makeBuffer(lines.join('\n'));
-        let dirty = false;
 
-        for (let i = 0; i < lines.length; i++) {
-            if (dirty) { curBuf = S.makeBuffer(lines.join('\n')); dirty = false; }
-            const buf = curBuf;
-            const start = buf.lineStarts[i];
-            const raw = lines[i];
-            const blank = raw.trim() === '';
-            const comment3 = /^\s*;;;/.test(raw);
+        const whole = S.makeBuffer(src);
+        const states = lineStates(whole);
+        const guarded = protectedLines(whole);
 
-            if (blank || comment3 || insideString(buf, start)) {
-                lines[i] = raw.replace(/\s+$/, '');
-                continue;
-            }
+        // 切块：每个 depth 为 0（且不在跨行 token 里）的行开启一个新块
+        const bounds = [0];
+        for (let i = 1; i < lines.length; i++) {
+            if (states[i][0] === 0 && !guarded[i]) bounds.push(i);
+        }
+        bounds.push(lines.length);
 
-            const st = buf.parsePartial(0, start);
-            const depth = st[0];
-            while (stack.length > depth + 1) stack.pop();
-            while (stack.length < depth + 1) stack.push(null);
+        for (let b = 0; b + 1 < bounds.length; b++) {
+            const from = bounds[b];
+            const to = bounds[b + 1];
+            if (to <= from) continue;
 
-            let indent = null;
-            if (stack[depth] !== null) {
-                indent = stack[depth];
-            } else {
-                const r = indentForLine(buf, i, opt);
-                if (r !== null) {
-                    if (Array.isArray(r)) indent = r[0];
-                    else { indent = r; stack[depth] = r; }
+            const chunk = lines.slice(from, to);
+            let buf = S.makeBuffer(chunk.join('\n'));
+            let dirty = false;
+
+            for (let k = 0; k < chunk.length; k++) {
+                if (dirty) { buf = S.makeBuffer(chunk.join('\n')); dirty = false; }
+                const raw = chunk[k];
+                const blank = raw.trim() === '';
+                const comment3 = /^\s*;;;/.test(raw);
+
+                if (blank || comment3 || insideString(buf, buf.lineStarts[k])) {
+                    chunk[k] = raw.replace(/\s+$/, '');
+                    continue;
                 }
+
+                // 结构状态用全文预算好的那份，块内不必重新 parsePartial(0, ...)
+                const depth = states[from + k][0];
+                while (stack.length > depth + 1) stack.pop();
+                while (stack.length < depth + 1) stack.push(null);
+
+                let indent = null;
+                if (stack[depth] !== null) {
+                    indent = stack[depth];
+                } else {
+                    const r = indentForLine(buf, k, opt);
+                    if (r !== null) {
+                        if (Array.isArray(r)) indent = r[0];
+                        else { indent = r; stack[depth] = r; }
+                    }
+                }
+
+                const body = raw.replace(/^\s+/, '').replace(/\s+$/, '');
+                const next = indent === null ? body : ' '.repeat(Math.max(0, indent)) + body;
+                if (next !== raw) { chunk[k] = next; dirty = true; }
             }
 
-            const body = raw.replace(/^\s+/, '').replace(/\s+$/, '');
-            const next = indent === null ? body : ' '.repeat(Math.max(0, indent)) + body;
-            if (next !== raw) { lines[i] = next; dirty = true; }
+            for (let k = 0; k < chunk.length; k++) lines[from + k] = chunk[k];
         }
 
         return lines.join('\n');
