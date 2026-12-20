@@ -628,6 +628,9 @@ function renderTabs() {
         });
         container.appendChild(el);
     });
+
+    // 欢迎页只在"没有文件、只剩一个空缓冲区"时出现
+    if (window.Cretaceous && window.Cretaceous.Pages) window.Cretaceous.Pages.syncWelcome();
 }
 
 // 切换标签：先把草稿存回当前标签
@@ -1614,7 +1617,12 @@ document.getElementById('confirm-modal-ok').onclick = () => {
 };
 
 /* 初始化（等待 PyWebView API 就绪） */
-window.addEventListener('pywebviewready', function () {
+window.addEventListener('pywebviewready', async function () {
+    // 先读用户设置，再建编辑器，避免"先按默认渲染再跳一下"
+    if (window.Cretaceous && window.Cretaceous.Settings) {
+        await window.Cretaceous.Settings.load();
+    }
+
     /* ---------- 函数 ---------- */
     function runCode() {
         clearErrorLine();
@@ -1996,18 +2004,28 @@ window.addEventListener('pywebviewready', function () {
     }
 
     // ===== 初始化 CodeMirror 编辑器 =====
+    // 用户设置（读不到时 get 会回落到内置默认值）
+    const SET = (window.Cretaceous && window.Cretaceous.Settings) || null;
+    const tabSize = SET ? SET.get('editor.tabSize', 2) : 2;
+
     codeEditor = CodeMirror.fromTextArea(editorEl, {
         theme: 'particle-glow',
-        lineNumbers: false,
-        lineWrapping: true,
+        lineNumbers: SET ? SET.get('editor.lineNumbers', false) : false,
+        lineWrapping: SET ? SET.get('editor.wordWrap', true) : true,
         matchBrackets: true,
         autoCloseBrackets: true,
-        tabSize: 2,
-        indentUnit: 2,
+        tabSize: tabSize,
+        indentUnit: tabSize,
         indentWithTabs: false,
         electricChars: true,
         styleActiveLine: true
     });
+
+    // 启动后没有打开任何文件 → 显示欢迎页
+    if (window.Cretaceous && window.Cretaceous.Pages) window.Cretaceous.Pages.syncWelcome();
+
+    // 字号（CSS 变量）与侧栏展开状态一并应用
+    if (SET) SET.apply();
 
     // 内容变更 → 标记脏
     codeEditor.on('change', () => {
@@ -2125,6 +2143,7 @@ window.addEventListener('pywebviewready', function () {
     // ===== 输入防抖触发补全 =====
     codeEditor.on('change', function (cm, change) {
         if (change.origin !== '+input') return;
+        if (SET && SET.get('editor.autoComplete', true) === false) return;
         clearTimeout(hintTimer);
         hintTimer = setTimeout(() => {
             // 兜底：缓存为空时尝试重建一次
@@ -2177,6 +2196,21 @@ window.addEventListener('pywebviewready', function () {
             });
         }
 
+        // 按路径直接设置工作区（欢迎页 Recent 的文件夹用）
+        window.Cretaceous.setWorkspaceByPath = function (folderPath) {
+            window.pywebview.api.set_workspace_from_file(folderPath).then(function (res) {
+                if (res.success) {
+                    setStatus('Workspace: ' + res.workspace);
+                    workspacePath = res.workspace;
+                    updateWorkspaceDisplay(res.workspace);
+                    loadDirectory(res.workspace);
+                    if (window.Cretaceous.Pages) window.Cretaceous.Pages.renderRecent();
+                } else {
+                    setStatus('Failed: ' + res.message, true);
+                }
+            });
+        };
+
         // 把当前文件所在目录设为工作区
         function setWorkspaceFromActiveFile() {
             if (!activeTab || !activeTab.path) {
@@ -2216,6 +2250,13 @@ window.addEventListener('pywebviewready', function () {
             },
             { id: 'file.setWorkspace', label: 'Set as Workspace', run: setWorkspaceFromActiveFile },
             { id: 'file.exit', label: 'Exit', run: function () { window.close(); } },
+            { id: 'settings.open', label: 'Settings', keys: 'Ctrl+,', run: function () { SET.openDialog(); } },
+
+            /* ---- 帮助 ---- */
+            { id: 'help.welcome', label: 'Welcome Page', run: function () { window.Cretaceous.Pages.showWelcome(); } },
+            { id: 'help.shortcuts', label: 'Keyboard Shortcuts', keys: 'F1', run: function () { window.Cretaceous.Pages.openShortcuts(); } },
+            { id: 'help.homepage', label: 'Project Homepage', run: function () { window.Cretaceous.Pages.openHomepage(); } },
+            { id: 'help.about', label: 'About', run: function () { window.Cretaceous.Pages.openAbout(); } },
 
             /* ---- 编辑 ----
              * bind:false：只在菜单里显示快捷键，不抢按键。

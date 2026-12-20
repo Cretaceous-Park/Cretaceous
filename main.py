@@ -77,7 +77,8 @@ from core.detector import InterpreterDetector
 from core.session import ReplSession, SessionStatus
 from core.file_manager import FileManager
 from core.bridge import harden_api
-
+from core.settings import SettingsStore, defaults
+from core.history import HistoryStore
 
 # ========== 类 ==========
 class CretaceousAPI:
@@ -102,6 +103,10 @@ class CretaceousAPI:
         self._window = None  # 窗口对象引用，用于向前端推送消息
         # 文件与工作区管理器
         self.file_manager = FileManager(self._default_workspace)
+        # 用户设置（字号、Tab 宽、侧栏展开状态等）
+        self.settings = SettingsStore()
+        # 最近打开的文件 / 工作区（历史记录）
+        self.history = HistoryStore()
 
     # ---------- 内部方法 ----------
     def _on_repl_message(self, session_id: str, text: str):
@@ -316,6 +321,7 @@ class CretaceousAPI:
 
         success = self.file_manager.set_workspace(folder)
         if success:
+            self.history.add_workspace(str(self.file_manager.workspace))
             self._sync_workspace_to_sessions()
             return {"success": True, "workspace": str(self.file_manager.workspace)}
         else:
@@ -347,6 +353,7 @@ class CretaceousAPI:
 
         success, content, err = self.file_manager.read_file(file_path)
         if success:
+            self.history.add_file(str(file_path))
             return {
                 "success": True,
                 "path": str(file_path),
@@ -415,6 +422,7 @@ class CretaceousAPI:
         """将当前文件所在目录设为工作区"""
         success = self.file_manager.set_workspace_from_file(file_path)
         if success:
+            self.history.add_workspace(str(self.file_manager.workspace))
             self._sync_workspace_to_sessions()
             return {"success": True, "workspace": str(self.file_manager.workspace)}
         else:
@@ -424,10 +432,20 @@ class CretaceousAPI:
         """获取当前工作区路径"""
         return {"success": True, "workspace": str(self.file_manager.workspace)}
 
+    def get_history(self) -> dict:
+        """前端调用：最近打开的文件与工作区（已过滤掉不存在的路径）"""
+        return {"success": True, "history": self.history.get()}
+
+    def clear_history(self) -> dict:
+        """前端调用：清空历史记录"""
+        self.history.clear()
+        return {"success": True}
+
     def read_file_by_path(self, file_path: str) -> dict:
         """前端调用：按指定路径读取文件内容"""
         success, content, err = self.file_manager.read_file(file_path)
         if success:
+            self.history.add_file(str(file_path))
             path = Path(file_path)
             return {
                 "success": True,
@@ -560,6 +578,37 @@ class CretaceousAPI:
             result = session.asdf_query("LOAD_ASD_FILE", [file_path])
             return {"success": result.get("success") == "true",
                     "message": result.get("message", "")}
+        except Exception as e:
+            return {"success": False, "message": str(e)}
+
+    def get_settings(self) -> dict:
+        """前端调用：读取用户设置（缺项已补默认值）"""
+        return {
+            "success": True,
+            "settings": self.settings.get(),
+            "path": str(self.settings.path),
+        }
+
+    def save_settings(self, data: dict) -> dict:
+        """前端调用：保存设置。只认白名单键，类型不符回默认值，数值越界夹紧"""
+        ok, err = self.settings.save(data)
+        if not ok:
+            return {"success": False, "message": err}
+        return {"success": True, "settings": self.settings.get()}
+
+    def get_settings_defaults(self) -> dict:
+        """前端调用：取一份默认设置，供 Restore Defaults 预填表单"""
+        return {"success": True, "settings": defaults()}
+
+    
+    def open_external_url(self, url: str) -> dict:
+        """前端调用：用系统默认浏览器打开链接（只允许 http/https）"""
+        import webbrowser
+        if not isinstance(url, str) or not url.lower().startswith(("http://", "https://")):
+            return {"success": False, "message": "Only http/https URLs are allowed"}
+        try:
+            opened = webbrowser.open(url)
+            return {"success": bool(opened), "message": "" if opened else "No browser available"}
         except Exception as e:
             return {"success": False, "message": str(e)}
 

@@ -9,6 +9,7 @@
     --text-muted: #166630;
     --accent-glow: rgba(51, 255, 102, 0.25);
     --font-mono: 'Consolas', 'Monaco', 'Courier New', monospace;
+    --editor-font-size: 14px;
     --sidebar-width: 220px;
 }
 
@@ -1031,4 +1032,299 @@ body::after {
 
 .asdf-item.error .asdf-state {
     color: #ff5555;
+}
+
+/* ========== 设置弹窗 ========== */
+.settings-path {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+    word-break: break-all;
+}
+
+.settings-body {
+    max-height: 58vh;
+    overflow-y: auto;
+    margin-bottom: 16px;
+}
+
+.settings-section-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    margin: 14px 0 8px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.settings-section-title:first-child {
+    margin-top: 0;
+}
+
+.settings-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 6px 0;
+    font-size: 13px;
+}
+
+.settings-row label {
+    color: var(--text-primary);
+    cursor: pointer;
+}
+
+.settings-input {
+    width: 90px;
+    background: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    font-family: var(--font-mono), serif;
+    font-size: 13px;
+    padding: 4px 8px;
+    outline: none;
+    text-align: right;
+}
+
+.settings-input:focus {
+    border-color: var(--text-dim);
+}
+
+.settings-check {
+    width: 14px;
+    height: 14px;
+    accent-color: var(--text-primary);
+    cursor: pointer;
+}
+
+/* ========== 欢迎页 ========== */
+#editor-panel .panel-content {
+    position: relative;
+}
+
+.welcome-view {
+    position: absolute;
+    inset: 0;
+    display: none;
+    overflow-y: auto;
+    /* 面板很矮时内部滚动，不再把顶部图标裁掉 */
+    background: var(--bg-primary);
+    z-index: 5;
+}
+
+.welcome-view.show {
+    display: block;
+}
+
+/* 撑满面板：空间够就垂直居中，不够就从顶部开始并允许滚动 */
+.welcome-inner {
+    box-sizing: border-box;
+    min-height: 100%;
+    width: 100%;
+    max-width: 620px;
+    margin: 0 auto;
+    padding: 16px 24px 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+}
+
+.welcome-logo {
+    font-size: 34px;
+    line-height: 1.2;
+    margin-bottom: 4px;
+}
+
+.welcome-title {
+    font-size: 24px;
+    letter-spacing: 3px;
+    color: var(--text-primary);
+    text-shadow: 0 0 14px var(--accent-glow);
+}
+
+.welcome-subtitle {
+    margin-top: 4px;
+    font-size: 12px;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+}
+
+.welcome-version {
+    margin-top: 2px;
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+.welcome-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin: 14px 0 10px;
+}
+
+.welcome-btn {
+    padding: 6px 14px;
+}
+
+/* 下半部分：左边常用键位，右边最近打开 */
+.welcome-body {
+    display: flex;
+    gap: 24px;
+    text-align: left;
+    border-top: 1px solid var(--border-color);
+    padding-top: 12px;
+}
+
+.welcome-panel {
+    flex: 1;
+    min-width: 0;
+}
+
+.welcome-keys-title {
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+}
+
+.welcome-key-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    padding: 2px 0;
+    color: var(--text-primary);
+}
+
+.welcome-key {
+    font-family: var(--font-mono), serif;
+    color: var(--text-dim);
+}
+
+/* 最近打开列表 */
+.welcome-recent-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+}
+
+.welcome-recent-clear {
+    font-size: 11px;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.welcome-recent-clear:hover {
+    color: var(--text-primary);
+    text-shadow: 0 0 6px var(--accent-glow);
+}
+
+.welcome-recent-item {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12px;
+    padding: 2px 4px;
+    margin-left: -4px;
+    border-radius: 2px;
+    cursor: pointer;
+    color: var(--text-primary);
+}
+
+.welcome-recent-item:hover {
+    background: var(--accent-glow);
+}
+
+.welcome-recent-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.welcome-recent-dir {
+    flex: none;
+    max-width: 55%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+.welcome-recent-sub {
+    margin-top: 6px;
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+}
+
+.welcome-recent-empty {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.welcome-hint {
+    margin-top: 12px;
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+@media (max-width: 560px) {
+    .welcome-body {
+        flex-direction: column;
+        gap: 12px;
+    }
+}
+
+/* ========== 关于 / 快捷键一览 ========== */
+.about-body {
+    font-size: 12px;
+    line-height: 1.9;
+    color: var(--text-primary);
+}
+
+.about-line {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.about-label {
+    color: var(--text-muted);
+}
+
+.about-note {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-color);
+    font-size: 11px;
+    line-height: 1.7;
+    color: var(--text-muted);
+}
+
+.shortcuts-body {
+    max-height: 58vh;
+    overflow-y: auto;
+    margin-bottom: 16px;
+}
+
+.shortcut-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    font-size: 12px;
+    padding: 3px 0;
+    color: var(--text-primary);
+}
+
+.shortcut-key {
+    font-family: var(--font-mono), serif;
+    color: var(--text-dim);
 }

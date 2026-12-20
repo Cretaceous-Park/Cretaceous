@@ -39,6 +39,8 @@
                 <div class="dropdown-divider"></div>
                 <div class="dropdown-item" data-cmd="file.setWorkspace">Set as Workspace</div>
                 <div class="dropdown-item" data-cmd="file.exit">Exit</div>
+                <div class="dropdown-divider"></div>
+                <div class="dropdown-item" data-cmd="settings.open">Settings...</div>
             </div>
         </div>
         <div class="menu-item">
@@ -86,6 +88,13 @@
         </div>
         <div class="menu-item">
             <span>Help</span>
+            <div class="dropdown-menu">
+                <div class="dropdown-item" data-cmd="help.welcome">Welcome Page</div>
+                <div class="dropdown-item" data-cmd="help.shortcuts">Keyboard Shortcuts</div>
+                <div class="dropdown-divider"></div>
+                <div class="dropdown-item" data-cmd="help.homepage">Project Homepage</div>
+                <div class="dropdown-item" data-cmd="help.about">About Cretaceous</div>
+            </div>
         </div>
     </div>
 
@@ -141,6 +150,37 @@
                 <div class="panel-content" style="padding: 0;">
                     <textarea id="editor-textarea" spellcheck="false"
                         placeholder="Open a code file to start editing..."></textarea>
+                    <!-- 欢迎页：没有打开任何文件时覆盖在编辑器上方 -->
+                    <div class="welcome-view" id="welcome-view">
+                        <div class="welcome-inner">
+                            <div class="welcome-logo">🦕</div>
+                            <div class="welcome-title">Cretaceous</div>
+                            <div class="welcome-subtitle">REPL-oriented IDE for Common Lisp</div>
+                            <div class="welcome-version" id="welcome-version">v0.1</div>
+                            <div class="welcome-actions">
+                                <button class="tool-btn welcome-btn" id="welcome-new">New File</button>
+                                <button class="tool-btn welcome-btn" id="welcome-open">Open File</button>
+                                <button class="tool-btn welcome-btn" id="welcome-folder">Open Folder</button>
+                                <button class="tool-btn welcome-btn" id="welcome-settings">Settings</button>
+                                <button class="tool-btn welcome-btn" id="welcome-shortcuts">Shortcuts</button>
+                            </div>
+                            <div class="welcome-body">
+                                <div class="welcome-panel">
+                                    <div class="welcome-keys-title">Quick keys</div>
+                                    <div id="welcome-keys"></div>
+                                </div>
+                                <div class="welcome-panel">
+                                    <div class="welcome-recent-head">
+                                        <span class="welcome-keys-title">Recent</span>
+                                        <span class="welcome-recent-clear" id="welcome-recent-clear">Clear</span>
+                                    </div>
+                                    <div id="welcome-recent"></div>
+                                </div>
+                            </div>
+                            <div class="welcome-hint">Ctrl+O open file&#160;&#183;&#160;F5 run&#160;&#183;&#160;F1 all
+                                shortcuts</div>
+                        </div>
+                    </div>
                 </div>
             </section>
 
@@ -325,11 +365,98 @@
         </div>
     </div>
 
+    <!-- 设置弹窗 -->
+    <div class="modal-overlay" id="settings-modal">
+        <div class="modal-box" style="width: 560px;">
+            <div class="modal-title">Settings</div>
+            <div class="settings-path" id="settings-path">-</div>
+            <div class="settings-body">
+                <div class="settings-section-title">Editor</div>
+                <div class="settings-row">
+                    <label for="set-font-size">Font size (px)</label>
+                    <input type="number" id="set-font-size" class="settings-input" min="10" max="28" step="1">
+                </div>
+                <div class="settings-row">
+                    <label for="set-tab-size">Tab size</label>
+                    <input type="number" id="set-tab-size" class="settings-input" min="1" max="8" step="1">
+                </div>
+                <div class="settings-row">
+                    <label for="set-word-wrap">Word wrap</label>
+                    <input type="checkbox" id="set-word-wrap" class="settings-check">
+                </div>
+                <div class="settings-row">
+                    <label for="set-line-numbers">Show line numbers</label>
+                    <input type="checkbox" id="set-line-numbers" class="settings-check">
+                </div>
+                <div class="settings-row">
+                    <label for="set-auto-complete">Auto complete while typing</label>
+                    <input type="checkbox" id="set-auto-complete" class="settings-check">
+                </div>
+                <div class="settings-section-title">Layout</div>
+                <div class="settings-row">
+                    <label for="set-left-open">Left sidebar open on start</label>
+                    <input type="checkbox" id="set-left-open" class="settings-check">
+                </div>
+                <div class="settings-row">
+                    <label for="set-right-open">Right sidebar open on start</label>
+                    <input type="checkbox" id="set-right-open" class="settings-check">
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button class="tool-btn" id="settings-defaults">Restore Defaults</button>
+                <button class="tool-btn" id="settings-cancel">Cancel</button>
+                <button class="tool-btn" id="settings-save">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 关于弹窗 -->
+    <div class="modal-overlay" id="about-modal">
+        <div class="modal-box" style="width: 460px;">
+            <div class="modal-title">About Cretaceous</div>
+            <div class="about-body">
+                <div class="about-line"><span class="about-label">Version</span><span id="about-version">v0.1</span>
+                </div>
+                <div class="about-line"><span class="about-label">Kind</span><span>REPL-oriented IDE for Common
+                        Lisp</span>
+                </div>
+                <div class="about-line"><span class="about-label">Host</span><span>Python + PyWebView</span></div>
+                <div class="about-line"><span class="about-label">Editor</span><span>CodeMirror 5</span></div>
+                <div class="about-line"><span class="about-label">Backend</span><span>SBCL (Steel Bank Common
+                        Lisp)</span>
+                </div>
+                <div class="about-line"><span class="about-label">Indentation</span><span>ported from SLIME 2.32</span>
+                </div>
+                <div class="about-note">
+                    Cretaceous is an independent, non-commercial project. It talks to your own
+                    SBCL process over a local socket and never uploads your code anywhere.
+                </div>
+            </div>
+            <div class="modal-actions" style="margin-top: 16px;">
+                <button class="tool-btn" id="about-github">Project Homepage</button>
+                <button class="tool-btn" id="about-close">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 快捷键一览弹窗 -->
+    <div class="modal-overlay" id="shortcuts-modal">
+        <div class="modal-box" style="width: 520px;">
+            <div class="modal-title">Keyboard Shortcuts</div>
+            <div class="shortcuts-body" id="shortcuts-list"></div>
+            <div class="modal-actions">
+                <button class="tool-btn" id="shortcuts-close">Close</button>
+            </div>
+        </div>
+    </div>
+
     <!-- 全局右键菜单 -->
     <div class="context-menu" id="context-menu"></div>
 
     <script src="js/core/bridge.js"></script>
     <script src="js/core/commands.js"></script>
+    <script src="js/core/settings.js"></script>
+    <script src="js/core/pages.js"></script>
     <script src="js/editor/registry.js"></script>
     <script src="js/editor/languages/commonlisp/syntax.js"></script>
     <script src="js/editor/languages/commonlisp/specs.js"></script>
