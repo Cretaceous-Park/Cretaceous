@@ -80,6 +80,7 @@ let envRefreshTimer = null; // 环境浏览器刷新防抖定时器
 let autoCompleteSymbols = []; // 代码补全符号缓存
 let hintTimer = null; // 补全防抖定时器
 let errorLineMarkers = []; // 错误行标记
+let suppressDirtyMark = false; // 载入标签内容期间抑制标脏，避免"一打开就变成未保存"
 let errorLineRange = { from: 0, to: 0 }; // 当前显示的错误范围（1 起，含两端）
 let execContext = null;     // 最近一次代码提交的来源：{ replId, tab, startLine }
 
@@ -647,11 +648,13 @@ function switchTab(tab) {
 
     // setValue 会重建整个文档，旧的标记必然失效，先丢弃句柄
     errorLineMarkers = [];
+    // 载入内容期间抑制标脏：setValue 触发的中途态会把标签误标成"已修改"。
+    // 但载入之后不能再强清 dirty —— 从上次会话恢复的未保存标签会被悄悄洗白。
+    suppressDirtyMark = true;
     codeEditor.setValue(tab.content);
     codeEditor.clearHistory();
+    suppressDirtyMark = false;
 
-    // 强制重置脏标记，渲染标签
-    activeTab.dirty = false;
     renderTabs();
 
     // 按当前标签的语言重设编辑器（模式、缩进、格式化器）
@@ -706,9 +709,12 @@ function doCloseTab(tab) {
         }
         // 同步编辑器内容
         errorLineMarkers = [];
+        suppressDirtyMark = true;
         codeEditor.setValue(activeTab.content);
         codeEditor.clearHistory();
+        suppressDirtyMark = false;
         restoreErrorLineForTab(activeTab);
+
     }
 
     renderTabs();
@@ -2015,7 +2021,7 @@ window.addEventListener('pywebviewready', async function () {
         theme: 'particle-glow',
         lineNumbers: SET ? SET.get('editor.lineNumbers', false) : false,
         lineWrapping: SET ? SET.get('editor.wordWrap', true) : true,
-        matchBrackets: true,
+        matchBrackets: false,
         autoCloseBrackets: true,
         tabSize: tabSize,
         indentUnit: tabSize,
@@ -2023,6 +2029,9 @@ window.addEventListener('pywebviewready', async function () {
         electricChars: true,
         styleActiveLine: true
     });
+
+    // 括号配对高亮：自实现，替代官方 matchbrackets（见 js/editor/brackets.js）
+    if (window.CretaceousBrackets) window.CretaceousBrackets.attach(codeEditor);
 
     // 启动后没有打开任何文件 → 显示欢迎页
     if (window.Cretaceous && window.Cretaceous.Pages) window.Cretaceous.Pages.syncWelcome();
@@ -2036,8 +2045,9 @@ window.addEventListener('pywebviewready', async function () {
         window.Cretaceous.Session.arm();
     }
 
-    // 内容变更 → 标记脏
     codeEditor.on('change', () => {
+        // 载入标签内容的过程不算用户修改
+        if (suppressDirtyMark) return;
         // 内容和标签缓存完全一致时，不标记脏（切换标签/打开文件场景）
         if (activeTab && codeEditor.getValue() === activeTab.content) {
             return;

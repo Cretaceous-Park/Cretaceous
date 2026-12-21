@@ -3,17 +3,21 @@
 (function (global) {
     'use strict';
 
-    const BRACKET_COLORS = [
-        '#00ffff',  // 0层：青色
-        '#8be9fd',  // 1层：浅蓝
-        '#bd93f9',  // 2层：紫色
-        '#ff79c6',  // 3层：粉紫
-        '#ffb86c'   // 4层：橙色
-    ];
+    // 与 editor-theme.css 里的 .cm-rainbow-bracket-0 ~ 4 对应
+    const BRACKET_COLORS = 5;
 
     let rainbowModeName = null;
 
     // ===== 语法模式：在 commonlisp 基础模式上叠加彩虹括号 =====
+    //
+    // 关键点：**先让基础模式出 token，只有 token 类型是 "bracket" 才染色**。
+    // 之前是反过来——先 peek 字符判断括号、再交给基础模式，于是：
+    //   * 字符串里的 "("、注释里的 (、字符字面量 #\( 全被当成结构括号计数，
+    //     一次双引号就能把后面的颜色整体带偏；
+    //   * 基础模式拿不到括号，state.lastType 永远不是 "open"，
+    //     紧跟左括号的特殊形式（if / let / defun…）也因此染不上关键字色。
+    // 现在括号的判定完全交给基础模式，字符串/注释/字符字面量天然被排除。
+    // 另外 Common Lisp 的结构括号只有圆括号，方括号/花括号不参与深度计数。
     function createMode() {
         if (rainbowModeName) return rainbowModeName;
 
@@ -25,32 +29,44 @@
                 startState: function () {
                     return {
                         base: CodeMirror.startState(baseMode),
-                        depth: 0 // 括号嵌套深度，跨行保持
+                        depth: 0                 // 括号嵌套深度，跨行保持
+                    };
+                },
+                copyState: function (state) {
+                    return {
+                        base: CodeMirror.copyState(baseMode, state.base),
+                        depth: state.depth
                     };
                 },
                 token: function (stream, state) {
-                    const ch = stream.peek(); // 先看当前字符，不消费
+                    const style = baseMode.token(stream, state.base);
 
-                    if (ch === '(' || ch === '[' || ch === '{') {
-                        stream.next();
-                        const idx = state.depth % BRACKET_COLORS.length;
+                    // 只有基础模式认定为代码态括号时才继续；string / comment /
+                    // string-2（#\( 这类字符字面量）一律原样返回
+                    if (style !== 'bracket') return style;
+
+                    const text = stream.current();
+                    if (text.length !== 1) return style;
+
+                    if (text === '(') {
+                        const idx = state.depth % BRACKET_COLORS;
                         state.depth++;
                         return 'bracket rainbow-bracket-' + idx;
                     }
-                    if (ch === ')' || ch === ']' || ch === '}') {
-                        stream.next();
+                    if (text === ')') {
                         state.depth = Math.max(0, state.depth - 1);
-                        const idx = state.depth % BRACKET_COLORS.length;
-                        return 'bracket rainbow-bracket-' + idx;
+                        return 'bracket rainbow-bracket-' + (state.depth % BRACKET_COLORS);
                     }
-
-                    return baseMode.token(stream, state.base);
+                    return style;                // ] 之类不参与计数，保持基础样式
                 },
                 indent: baseMode.indent,
                 electricChars: baseMode.electricChars,
                 lineComment: baseMode.lineComment,
                 blockCommentStart: baseMode.blockCommentStart,
-                blockCommentEnd: baseMode.blockCommentEnd
+                blockCommentEnd: baseMode.blockCommentEnd,
+                innerMode: function (state) {
+                    return { state: state.base, mode: baseMode };
+                }
             };
         });
 
