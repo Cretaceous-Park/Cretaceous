@@ -631,6 +631,9 @@ function renderTabs() {
 
     // 欢迎页只在"没有文件、只剩一个空缓冲区"时出现
     if (window.Cretaceous && window.Cretaceous.Pages) window.Cretaceous.Pages.syncWelcome();
+
+    // 标签状态变了就排队落盘（1.2s 去抖；启动恢复完成前 touch 无效）
+    if (window.Cretaceous && window.Cretaceous.Session) window.Cretaceous.Session.touch();
 }
 
 // 切换标签：先把草稿存回当前标签
@@ -2026,6 +2029,12 @@ window.addEventListener('pywebviewready', async function () {
 
     // 字号（CSS 变量）与侧栏展开状态一并应用
     if (SET) SET.apply();
+
+    // 恢复上次的会话（标签页 + 工作区）；恢复完才允许写盘，避免用空状态覆盖快照
+    if (window.Cretaceous && window.Cretaceous.Session) {
+        await window.Cretaceous.Session.restore();
+        window.Cretaceous.Session.arm();
+    }
 
     // 内容变更 → 标记脏
     codeEditor.on('change', () => {

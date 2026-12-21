@@ -24,3 +24,4 @@ slime-2.32/
 # ---- 运行时生成 ----
 settings.json
 history.json
+session.json

@@ -65,6 +65,8 @@ Cretaceous IDE - 面向REPL交互的轻量多语言IDE
 """
 
 # todo：文件加载执行后，补全列表好像没有自动刷新实现，有时候要手动展开查看一下才能刷新
+# todo：彩虹括号和配对高亮功能需要重做，有时候会受到双引号的影响直接导致高亮完全错误
+# todo：未保存的session在重新打开后，点一下标签会被直接转到保存状态，是否需要修改
 
 
 import sys
@@ -78,7 +80,7 @@ from core.session import ReplSession, SessionStatus
 from core.file_manager import FileManager
 from core.bridge import harden_api
 from core.settings import SettingsStore, defaults
-from core.history import HistoryStore
+from core.history import HistoryStore, SessionStore
 
 # ========== 类 ==========
 class CretaceousAPI:
@@ -107,6 +109,8 @@ class CretaceousAPI:
         self.settings = SettingsStore()
         # 最近打开的文件 / 工作区（历史记录）
         self.history = HistoryStore()
+        # 上次退出时的标签页快照（会话恢复）
+        self.session_state = SessionStore()
 
     # ---------- 内部方法 ----------
     def _on_repl_message(self, session_id: str, text: str):
@@ -436,6 +440,20 @@ class CretaceousAPI:
         """前端调用：最近打开的文件与工作区（已过滤掉不存在的路径）"""
         return {"success": True, "history": self.history.get()}
 
+    def get_session(self) -> dict:
+        """前端调用：取上次退出时的标签页快照"""
+        return {"success": True, "session": self.session_state.get()}
+
+    def save_session(self, data: dict) -> dict:
+        """前端调用：保存当前标签页快照（内容会过白名单与大小检查）"""
+        self.session_state.save(data)
+        return {"success": True}
+
+    def clear_session(self) -> dict:
+        """前端调用：丢弃会话快照（下次启动就是干净状态）"""
+        self.session_state.clear()
+        return {"success": True}
+    
     def clear_history(self) -> dict:
         """前端调用：清空历史记录"""
         self.history.clear()
