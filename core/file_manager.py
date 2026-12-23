@@ -1,3 +1,4 @@
+import os
 import re
 import shutil
 import string
@@ -18,6 +19,26 @@ class FileNode:
 class FileManager:
     """文件与工作区管理器：所有文件系统操作统一入口"""
 
+    # ---------- 全局常量 ----------
+    # 递归扫描时跳过的目录：版本库、依赖、缓存、打包产物，扫了只会拖慢且没有价值
+    IGNORED_DIRS = {
+        ".git", ".svn", ".hg", "__pycache__", "node_modules", "venv", ".venv",
+        "env", "dist", "build", ".idea", ".vscode", ".pytest_cache",
+        ".mypy_cache", ".ruff_cache", ".tox", "site-packages", "target",
+    }
+    # 不参与快速打开的文件类型（图片/压缩包/可执行文件等）
+    BINARY_EXTS = {
+        ".png", ".jpg", ".jpeg", ".gif", ".bmp", ".ico", ".webp",
+        ".zip", ".7z", ".rar", ".gz", ".tar", ".bz2", ".xz",
+        ".exe", ".dll", ".so", ".dylib", ".msi",
+        ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx",
+        ".pyc", ".pyo", ".o", ".obj", ".class", ".jar", ".pdb",
+        ".mp3", ".mp4", ".wav", ".avi", ".mkv", ".flac",
+        ".ttf", ".otf", ".woff", ".woff2",
+        ".db", ".sqlite", ".bin", ".iso", ".lnk",
+    }
+
+    # ---------- 初始化 ----------
     def __init__(self, default_workspace: Path):
         self.workspace: Path = default_workspace
         self._clipboard: Path | None = None
@@ -81,6 +102,54 @@ class FileManager:
             return [], "Permission denied"
         except Exception as e:
             return [], str(e)
+
+    def index_files(self, root: str | Path = None, max_files: int = 4000,
+                    max_depth: int = 12) -> tuple[list[dict], bool]:
+        """递归扫描工作区，返回 (文件列表, 是否被截断)
+
+        快速打开（Ctrl+P）用。跳过版本库/依赖/缓存目录与二进制文件，
+        按"目录顺序 + 目录内名称顺序"返回，结果稳定，便于前端排在前面。
+        """
+        base = Path(root).resolve() if root else self.workspace
+        if not base.exists() or not base.is_dir():
+            return [], False
+
+        base_depth = len(base.parts)
+        files: list[dict] = []
+        truncated = False
+
+        try:
+            for dirpath, dirnames, filenames in os.walk(base):
+                depth = len(Path(dirpath).parts) - base_depth
+                if depth >= max_depth:
+                    dirnames[:] = []            # 太深就不再往下钻
+                else:
+                    dirnames[:] = sorted(
+                        d for d in dirnames
+                        if not d.startswith(".") and d.lower() not in self.IGNORED_DIRS
+                    )
+
+                for name in sorted(filenames):
+                    if name.startswith("."):
+                        continue
+                    if Path(name).suffix.lower() in self.BINARY_EXTS:
+                        continue
+
+                    full = Path(dirpath) / name
+                    try:
+                        rel = full.relative_to(base).as_posix()
+                    except ValueError:
+                        continue
+
+                    files.append({"path": str(full), "name": name, "rel": rel})
+                    if len(files) >= max_files:
+                        return files, True
+        except PermissionError:
+            return files, truncated
+        except Exception:
+            return files, truncated
+
+        return files, truncated
 
     def read_file(self, file_path: str | Path) -> tuple[bool, str, str]:
         """读取文件内容，返回 (成功, 内容, 错误信息)"""

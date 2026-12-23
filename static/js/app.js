@@ -422,6 +422,8 @@ function updateWorkspaceDisplay(path) {
     const el = document.getElementById('workspace-path-text');
     el.textContent = path || 'not set';
     el.title = path || '';
+    // 工作区变了，快速打开的文件索引也失效
+    if (window.Cretaceous && window.Cretaceous.QuickOpen) window.Cretaceous.QuickOpen.invalidate();
 }
 
 /* 新建弹窗 */
@@ -2260,6 +2262,19 @@ window.addEventListener('pywebviewready', async function () {
             { id: 'file.newFolder', label: 'New Folder', run: createFolder },
             { id: 'file.open', label: 'Open File', keys: 'Ctrl+O', run: loadFileToEditor },
             { id: 'file.openFolder', label: 'Open Folder', keys: 'Ctrl+Shift+O', run: openWorkspaceDialog },
+            {
+                id: 'file.quickOpen', label: 'Quick Open File', keys: 'Ctrl+P',
+                when: function () { return !(window.Cretaceous.QuickOpen && window.Cretaceous.QuickOpen.isOpen()); },
+                run: function () {
+                    const QO = window.Cretaceous.QuickOpen;
+                    if (!QO) { setStatus('Quick open not loaded', true); return; }
+                    QO.showFiles({
+                        onPick: openFileFromPath,
+                        isOpen: function (path) { return !!findTab(path); },
+                        onClose: function () { if (codeEditor) codeEditor.focus(); }
+                    });
+                }
+            },
             { id: 'file.save', label: 'Save', keys: 'Ctrl+S', run: saveCurrentFile },
             { id: 'file.saveAs', label: 'Save As', keys: 'Ctrl+Shift+S', run: saveFileAs },
             {
@@ -2287,6 +2302,15 @@ window.addEventListener('pywebviewready', async function () {
             { id: 'edit.copy', label: 'Copy', keys: 'Ctrl+C', bind: false, scope: 'editor', run: function () { codeEditor.execCommand('copy'); } },
             { id: 'edit.paste', label: 'Paste', keys: 'Ctrl+V', bind: false, scope: 'editor', run: function () { codeEditor.execCommand('paste'); } },
             { id: 'edit.selectAll', label: 'Select All', keys: 'Ctrl+A', bind: false, scope: 'editor', run: function () { codeEditor.execCommand('selectAll'); } },
+            {
+                id: 'edit.gotoLine', label: 'Go to Line', keys: 'Ctrl+G',
+                when: function () { return !!codeEditor && !(window.Cretaceous.QuickOpen && window.Cretaceous.QuickOpen.isOpen()); },
+                run: function () {
+                    const QO = window.Cretaceous.QuickOpen;
+                    if (!QO) { setStatus('Quick open not loaded', true); return; }
+                    QO.showGotoLine({ getEditor: function () { return codeEditor; } });
+                }
+            },
             { id: 'edit.format', label: 'Format Code', keys: 'Ctrl+Alt+L', run: formatCurrentCode },
 
             /* ---- 视图 ---- */

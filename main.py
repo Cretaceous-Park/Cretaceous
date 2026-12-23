@@ -65,11 +65,10 @@ Cretaceous IDE - 面向REPL交互的轻量多语言IDE
 """
 
 # todo：文件加载执行后，补全列表好像没有自动刷新实现，有时候要手动展开查看一下才能刷新
-# todo：彩虹括号和配对高亮功能需要重做，有时候会受到双引号的影响直接导致高亮完全错误
-# todo：未保存的session在重新打开后，点一下标签会被直接转到保存状态，是否需要修改
 
 
 import sys
+import time
 from pathlib import Path
 
 import webview
@@ -111,6 +110,8 @@ class CretaceousAPI:
         self.history = HistoryStore()
         # 上次退出时的标签页快照（会话恢复）
         self.session_state = SessionStore()
+        # 工作区文件索引缓存（快速打开 Ctrl+P 用）
+        self._file_index = None
 
     # ---------- 内部方法 ----------
     def _on_repl_message(self, session_id: str, text: str):
@@ -123,7 +124,6 @@ class CretaceousAPI:
             self._window.evaluate_js(js_code)
         except Exception:
             pass
-
 
     def _on_debug_message(self, session_id: str, debug_data: dict):
         """调试事件回调：结构化推送到前端"""
@@ -381,6 +381,37 @@ class CretaceousAPI:
                 for n in nodes
             ]
         }
+
+    def index_workspace_files(self, max_files: int = 4000, refresh: bool = False) -> dict:
+        """前端调用：扫描工作区文件索引（快速打开 Ctrl+P 用）
+
+        5 秒内重复调用走缓存，连续敲键盘不会反复打盘；传 refresh=True 强制重扫。
+        """
+        root = str(self.file_manager.workspace)
+        try:
+            limit = max(1, min(int(max_files), 20000))
+        except (TypeError, ValueError):
+            limit = 4000
+
+        cached = self._file_index
+        now = time.time()
+        if (not refresh and cached and cached.get("root") == root
+                and now - cached.get("at", 0) < 5):
+            payload = dict(cached["payload"])
+            payload["cached"] = True
+            return payload
+
+        files, truncated = self.file_manager.index_files(root=root, max_files=limit)
+        payload = {
+            "success": True,
+            "root": root,
+            "files": files,
+            "count": len(files),
+            "truncated": truncated,
+            "cached": False,
+        }
+        self._file_index = {"root": root, "at": now, "payload": payload}
+        return payload
 
     def save_file(self, file_path: str, content: str) -> dict:
         """保存文件内容"""
