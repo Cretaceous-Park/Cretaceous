@@ -106,6 +106,7 @@
         const row = document.createElement('div');
         row.className = 'welcome-recent-item';
         row.title = item.path || '';
+        row.dataset.path = item.path || '';
 
         const name = document.createElement('span');
         name.className = 'welcome-recent-name';
@@ -177,6 +178,33 @@
                     if (setter) setter(item.path);
                 }));
             });
+        }
+    }
+
+    // 最近打开里的某条文件已经不存在了：立刻从界面上摘掉，并让后端忘掉它
+    function dropRecentFile(path) {
+        const box = el('welcome-recent');
+        if (!box || !path) return;
+
+        let key = String(path).replace(/\\/g, '/').toLowerCase();
+        box.querySelectorAll('.welcome-recent-item').forEach(function (row) {
+            const own = String(row.dataset.path || '').replace(/\\/g, '/').toLowerCase();
+            if (own && own === key) row.remove();
+        });
+
+        if (!box.querySelector('.welcome-recent-item')) {
+            box.innerHTML = '';
+            box.appendChild(emptyRow('No history yet'));
+        }
+
+        const api = global.pywebview && global.pywebview.api;
+        if (api && typeof api.forget_history_file === 'function') {
+            try {
+                const p = api.forget_history_file(path);
+                if (p && typeof p.catch === 'function') p.catch(function () { });
+            } catch (err) {
+                console.warn('[pages] 清理历史失败', err);
+            }
         }
     }
 
@@ -395,6 +423,7 @@
         startEditing: startEditing,
         renderRecent: renderRecent,
         clearRecent: clearRecent,
+        dropRecentFile: dropRecentFile,
         openAbout: openAbout,
         closeAbout: closeAbout,
         openShortcuts: openShortcuts,

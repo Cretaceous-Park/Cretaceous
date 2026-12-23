@@ -126,6 +126,19 @@ class HistoryStore:
         """记录一个刚设置的工作区"""
         self._add("recentWorkspaces", path, MAX_WORKSPACES)
 
+    def forget_file(self, path: str):
+        """从最近文件里删掉一条（文件已被删除时用）；本来就没有则什么都不做"""
+        try:
+            k = _key(path)
+        except Exception:
+            return
+        before = len(self._data["recentFiles"])
+        self._data["recentFiles"] = [
+            i for i in self._data["recentFiles"] if _key(i["path"]) != k
+        ]
+        if len(self._data["recentFiles"]) != before:
+            self._flush()
+
     # ---------- 查询 ----------
     def get(self) -> dict:
         """返回给前端；顺手丢掉已经不存在的路径"""

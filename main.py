@@ -491,7 +491,29 @@ class CretaceousAPI:
         return {"success": True}
 
     def read_file_by_path(self, file_path: str) -> dict:
-        """前端调用：按指定路径读取文件内容"""
+        """前端调用：按指定路径读取文件内容
+
+        文件可能在 IDE 开着的时候被删掉/被挪走，这里显式判定一次，
+        让前端能区分"文件没了"（notFound）和"读取出错"（io），
+        而不是只拿到一句英文异常去猜。
+        """
+        try:
+            path = Path(file_path)
+            if not path.exists():
+                return {
+                    "success": False,
+                    "notFound": True,
+                    "message": f"File not found: {path}",
+                }
+            if path.is_dir():
+                return {
+                    "success": False,
+                    "notFound": False,
+                    "message": f"Not a file: {path}",
+                }
+        except OSError as e:
+            return {"success": False, "notFound": False, "message": str(e)}
+
         success, content, err = self.file_manager.read_file(file_path)
         if success:
             self.history.add_file(str(file_path))
@@ -502,8 +524,12 @@ class CretaceousAPI:
                 "name": path.name,
                 "content": content
             }
-        else:
-            return {"success": False, "message": err}
+        return {"success": False, "notFound": False, "message": err}
+
+    def forget_history_file(self, file_path: str) -> dict:
+        """前端调用：删掉一条已失效的最近打开记录"""
+        self.history.forget_file(file_path)
+        return {"success": True, "history": self.history.get()}
 
     def save_file_dialog(self) -> dict:
         """前端调用：弹出保存文件对话框"""

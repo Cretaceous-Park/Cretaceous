@@ -411,9 +411,21 @@ function openFileFromPath(filePath) {
         if (res.success) {
             openFileInTab(res.path, res.name, res.content);
             setStatus('Opened: ' + res.path);
-        } else {
-            setStatus('Open failed: ' + res.message, true);
+            return;
         }
+        // 文件在 IDE 开着的时候被删掉了：把这条死记录摘掉，别一直挂在最近打开里
+        if (res.notFound) {
+            if (window.Cretaceous && window.Cretaceous.Pages) {
+                window.Cretaceous.Pages.dropRecentFile(filePath);
+            }
+            setStatus('File no longer exists: ' + filePath, true);
+            return;
+        }
+        setStatus('Open failed: ' + res.message, true);
+    }).catch(err => {
+        // 兜底：桥接层出异常也不能变成控制台里的 Uncaught (in promise)
+        console.error('[open] read_file_by_path 失败', err);
+        setStatus('Open failed: ' + err, true);
     });
 }
 
