@@ -13,28 +13,29 @@
 (function (global) {
     'use strict';
 
+    // i18n 取词：i18n.js 未加载时原样返回 key
+    const tr = function (key, params) {
+        return (typeof window.t === 'function') ? window.t(key, params) : key;
+    };
+
     const VERSION = '0.1';                                       // 版本号，改版时只改这里
     const HOMEPAGE = 'https://github.com/Cretaceous-Park/Cretaceous';
 
     // 快捷键一览的分组顺序与显示名
     const GROUP_ORDER = ['file', 'edit', 'view', 'ws', 'help', 'settings'];
-    const GROUP_TITLES = {
-        file: 'File',
-        edit: 'Edit',
-        view: 'View',
-        ws: 'Workspace',
-        help: 'Help',
-        settings: 'Settings'
+    // 分组标题走语言包：ws 这组复用顶层菜单的 Workspace 文案
+    const GROUP_TITLE_KEYS = {
+        file: 'menu.file',
+        edit: 'menu.edit',
+        view: 'menu.view',
+        ws: 'menu.workspace',
+        help: 'menu.help',
+        settings: 'settings.title'
     };
 
     // 欢迎页里展示的常用快捷键（只是提示，真正的绑定在命令层）
-    const QUICK_KEYS = [
-        ['Open file', 'Ctrl+O'],
-        ['Save', 'Ctrl+S'],
-        ['Run file', 'F5'],
-        ['Format code', 'Ctrl+Alt+L'],
-        ['Settings', 'Ctrl+,']
-    ];
+    // 只写命令 id，文案和按键都从命令层取，自动跟随语言
+    const QUICK_KEYS = ['file.open', 'file.save', 'ws.runFile', 'edit.format', 'settings.open'];
 
     // 欢迎页 Recent 列表的显示上限（后端另有总上限）
     const RECENT_FILE_LIMIT = 5;
@@ -152,7 +153,7 @@
         const folders = (history.recentWorkspaces || []).slice(0, RECENT_FOLDER_LIMIT);
 
         if (!files.length && !folders.length) {
-            box.appendChild(emptyRow('No history yet'));
+            box.appendChild(emptyRow(tr('welcome.noHistory')));
             return;
         }
 
@@ -168,7 +169,7 @@
         if (folders.length) {
             const label = document.createElement('div');
             label.className = 'welcome-recent-sub';
-            label.textContent = 'Folders';
+            label.textContent = tr('welcome.folders');
             box.appendChild(label);
 
             folders.forEach(function (item) {
@@ -194,7 +195,7 @@
 
         if (!box.querySelector('.welcome-recent-item')) {
             box.innerHTML = '';
-            box.appendChild(emptyRow('No history yet'));
+            box.appendChild(emptyRow(tr('welcome.noHistory')));
         }
 
         const api = global.pywebview && global.pywebview.api;
@@ -243,7 +244,7 @@
 
         const C = global.Cretaceous && global.Cretaceous.Commands;
         if (!C) {
-            list.textContent = 'Command layer not loaded.';
+            list.textContent = tr('shortcuts.noCommandLayer');
             return;
         }
 
@@ -268,7 +269,7 @@
 
             const title = document.createElement('div');
             title.className = 'settings-section-title';
-            title.textContent = GROUP_TITLES[prefix] || prefix;
+            title.textContent = tr(GROUP_TITLE_KEYS[prefix] || '') || prefix;
             list.appendChild(title);
 
             defs.forEach(function (def) {
@@ -276,7 +277,7 @@
                 row.className = 'shortcut-row';
 
                 const name = document.createElement('span');
-                name.textContent = def.label || def.id;
+                name.textContent = C.labelOf ? C.labelOf(def) : (def.label || def.id);
 
                 const key = document.createElement('span');
                 key.className = 'shortcut-key';
@@ -289,7 +290,7 @@
             });
         });
 
-        if (rows === 0) list.textContent = 'No shortcuts registered.';
+        if (rows === 0) list.textContent = tr('shortcuts.none');
     }
 
     function openShortcuts() {
@@ -312,7 +313,7 @@
                 const res = await api.open_external_url(HOMEPAGE);
                 if (!res || !res.success) {
                     if (typeof setStatus === 'function') {
-                        setStatus('Open browser failed: ' + ((res && res.message) || 'unknown'), true);
+                        setStatus(tr('status.openBrowserFailed', { msg: (res && res.message) || tr('common.unknownError') }), true);
                     }
                 }
                 return;
@@ -329,6 +330,33 @@
     function runCommand(id) {
         const C = global.Cretaceous && global.Cretaceous.Commands;
         if (C) C.run(id);
+    }
+
+    // 欢迎页左侧的常用快捷键（文案随语言变化，所以单独成函数）
+    function renderQuickKeys() {
+        const keysBox = el('welcome-keys');
+        if (!keysBox) return;
+        keysBox.innerHTML = '';
+
+        const C = global.Cretaceous && global.Cretaceous.Commands;
+        QUICK_KEYS.forEach(function (id) {
+            const def = C ? C.get(id) : null;
+            const row = document.createElement('div');
+            row.className = 'welcome-key-row';
+
+            const left = document.createElement('span');
+            left.textContent = def
+                ? (C.labelOf ? C.labelOf(def) : (def.label || def.id))
+                : id;
+
+            const right = document.createElement('span');
+            right.className = 'welcome-key';
+            right.textContent = (def && def.keys && def.keys.length) ? def.keys[0] : '';
+
+            row.appendChild(left);
+            row.appendChild(right);
+            keysBox.appendChild(row);
+        });
     }
 
     function bind() {
@@ -389,19 +417,15 @@
         if (gh) gh.addEventListener('click', function () { openHomepage(); });
 
         // 欢迎页左侧快捷键提示（内容由这里生成，避免 HTML 里重复维护）
-        const keysBox = el('welcome-keys');
-        if (keysBox) {
-            QUICK_KEYS.forEach(function (pair) {
-                const row = document.createElement('div');
-                row.className = 'welcome-key-row';
-                const left = document.createElement('span');
-                left.textContent = pair[0];
-                const right = document.createElement('span');
-                right.className = 'welcome-key';
-                right.textContent = pair[1];
-                row.appendChild(left);
-                row.appendChild(right);
-                keysBox.appendChild(row);
+        renderQuickKeys();
+
+        // 语言切换后，动态生成的三块内容要重绘（它们不走 data-i18n）
+        const i18n = global.Cretaceous && global.Cretaceous.i18n;
+        if (i18n && typeof i18n.onChange === 'function') {
+            i18n.onChange(function () {
+                renderQuickKeys();
+                renderRecent();
+                buildShortcutList();
             });
         }
 
@@ -429,7 +453,8 @@
         openShortcuts: openShortcuts,
         closeShortcuts: closeShortcuts,
         openHomepage: openHomepage,
-        buildShortcutList: buildShortcutList
+        buildShortcutList: buildShortcutList,
+        renderQuickKeys: renderQuickKeys
     };
 
     global.Cretaceous = global.Cretaceous || {};

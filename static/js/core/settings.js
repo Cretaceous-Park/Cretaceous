@@ -11,6 +11,11 @@
 (function (global) {
     'use strict';
 
+    // i18n 取词：i18n.js 未加载时原样返回 key
+    const tr = function (key, params) {
+        return (typeof window.t === 'function') ? window.t(key, params) : key;
+    };
+
     // 与 Python 侧 core/settings.py 的 DEFAULTS 保持一致。
     // 前端这份只是"后端读不到设置时的兜底"，真正的权威值在 Python 侧。
     const FALLBACK = {
@@ -23,7 +28,8 @@
         },
         ui: {
             leftSidebarOpen: false,
-            rightSidebarOpen: false
+            rightSidebarOpen: false,
+            language: 'auto'
         }
     };
 
@@ -128,9 +134,16 @@
         }
     }
 
+    function applyLanguage() {
+        const i18n = global.Cretaceous && global.Cretaceous.i18n;
+        if (!i18n) return;
+        i18n.setLanguage((values.ui && values.ui.language) || 'auto');
+    }
+
     function apply() {
         applyToEditor();
         applyToLayout();
+        applyLanguage();
     }
 
     /* ---------- 设置弹窗 ---------- */
@@ -144,10 +157,11 @@
         if (el('set-auto-complete')) el('set-auto-complete').checked = !!s.editor.autoComplete;
         if (el('set-left-open')) el('set-left-open').checked = !!s.ui.leftSidebarOpen;
         if (el('set-right-open')) el('set-right-open').checked = !!s.ui.rightSidebarOpen;
+        if (el('set-language')) el('set-language').value = s.ui.language || 'auto';
         if (el('settings-path')) {
             el('settings-path').textContent = settingsPath
                 ? settingsPath
-                : (loaded ? '(unknown)' : '(not loaded)');
+                : (loaded ? '(unknown)' : tr('settings.notLoaded'));
         }
     }
 
@@ -162,7 +176,8 @@
             },
             ui: {
                 leftSidebarOpen: !!el('set-left-open').checked,
-                rightSidebarOpen: !!el('set-right-open').checked
+                rightSidebarOpen: !!el('set-right-open').checked,
+                language: el('set-language') ? el('set-language').value : 'auto'
             }
         };
     }
@@ -183,8 +198,8 @@
         const payload = await callApi('save_settings', patch);
 
         if (!payload || !payload.success) {
-            const msg = (payload && payload.message) || 'unknown error';
-            if (typeof setStatus === 'function') setStatus('Save settings failed: ' + msg, true);
+            const msg = (payload && payload.message) || tr('common.unknownError');
+            if (typeof setStatus === 'function') setStatus(tr('settings.saveFailed', { msg: msg }), true);
             return false;
         }
 
@@ -192,7 +207,7 @@
         loaded = true;
         apply();
         closeDialog();
-        if (typeof setStatus === 'function') setStatus('Settings saved');
+        if (typeof setStatus === 'function') setStatus(tr('settings.saved'));
         return true;
     }
 
@@ -203,7 +218,7 @@
             : clone(FALLBACK);
         values = defs;
         fillForm();   // 只改表单，点 Save 才真正落盘
-        if (typeof setStatus === 'function') setStatus('Defaults loaded, click Save to apply');
+        if (typeof setStatus === 'function') setStatus(tr('settings.defaultsLoaded'));
     }
 
     function bindDialog() {

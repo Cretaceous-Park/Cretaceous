@@ -25,3 +25,5 @@ slime-2.32/
 settings.json
 history.json
 session.json
+# ---- 本地一次性脚本（补丁 / 验证工具，不提交）----
+_*.py

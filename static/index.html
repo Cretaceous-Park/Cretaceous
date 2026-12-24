@@ -5,9 +5,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cretaceous IDE</title>
-    <!-- todo：临时设置icon，后续进行更改 -->
-    <link rel="icon"
-        href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦕</text></svg>">
+    <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="img/favicon-16.png">
+    <link rel="apple-touch-icon" href="img/icon.png">
     <link rel="stylesheet" href="css/style.css">
     <!-- CodeMirror 5 -->
     <link rel="stylesheet" href="lib/codemirror/codemirror.css">
@@ -23,7 +23,7 @@
     <!-- 菜单栏 -->
     <div class="menu-bar">
         <div class="menu-item">
-            <span>File</span>
+            <span data-i18n="menu.file">File</span>
             <div class="dropdown-menu">
                 <div class="dropdown-item" data-cmd="file.new">New File</div>
                 <div class="dropdown-item" data-cmd="file.newTab">New Editor Tab</div>
@@ -45,7 +45,7 @@
             </div>
         </div>
         <div class="menu-item">
-            <span>Edit</span>
+            <span data-i18n="menu.edit">Edit</span>
             <div class="dropdown-menu">
                 <div class="dropdown-item" data-cmd="edit.undo">Undo</div>
                 <div class="dropdown-item" data-cmd="edit.redo">Redo</div>
@@ -61,7 +61,7 @@
             </div>
         </div>
         <div class="menu-item">
-            <span>View</span>
+            <span data-i18n="menu.view">View</span>
             <div class="dropdown-menu">
                 <div class="dropdown-item" data-cmd="view.leftSidebar">Toggle Left Sidebar</div>
                 <div class="dropdown-item" data-cmd="view.rightSidebar">Toggle Right Sidebar</div>
@@ -71,7 +71,7 @@
             </div>
         </div>
         <div class="menu-item">
-            <span>Workspace</span>
+            <span data-i18n="menu.workspace">Workspace</span>
             <div class="dropdown-menu">
                 <div class="dropdown-item" data-cmd="ws.setWorkspace">Set as Workspace</div>
                 <div class="dropdown-divider"></div>
@@ -89,7 +89,7 @@
             </div>
         </div>
         <div class="menu-item">
-            <span>Help</span>
+            <span data-i18n="menu.help">Help</span>
             <div class="dropdown-menu">
                 <div class="dropdown-item" data-cmd="help.welcome">Welcome Page</div>
                 <div class="dropdown-item" data-cmd="help.shortcuts">Keyboard Shortcuts</div>
@@ -100,38 +100,39 @@
         </div>
     </div>
 
-
     <!-- 工具栏 -->
     <div class="toolbar">
-        <button class="tool-btn" id="toggle-left-btn">◀ Files</button>
-        <button class="tool-btn" id="toggle-right-btn">Env ▶</button>
+        <button class="tool-btn" id="toggle-left-btn" data-i18n="toolbar.files">◀ Files</button>
+        <button class="tool-btn" id="toggle-right-btn" data-i18n="toolbar.env">Env ▶</button>
         <div class="toolbar-divider"></div>
-        <button class="tool-btn" id="new-file-btn">New File</button>
-        <button class="tool-btn" id="new-folder-btn">New Folder</button>
-        <button class="tool-btn" id="open-file-btn">Open File</button>
-        <button class="tool-btn" id="open-folder-btn">Open Folder</button>
+        <button class="tool-btn" id="new-file-btn" data-i18n="toolbar.newFile">New File</button>
+        <button class="tool-btn" id="new-folder-btn" data-i18n="toolbar.newFolder">New Folder</button>
+        <button class="tool-btn" id="open-file-btn" data-i18n="toolbar.openFile">Open File</button>
+        <button class="tool-btn" id="open-folder-btn" data-i18n="toolbar.openFolder">Open Folder</button>
         <div class="toolbar-divider"></div>
-        <button class="tool-btn" id="save-btn">Save</button>
-        <button class="tool-btn" id="save-as-btn">Save As</button>
+        <button class="tool-btn" id="save-btn" data-i18n="toolbar.save">Save</button>
+        <button class="tool-btn" id="save-as-btn" data-i18n="toolbar.saveAs">Save As</button>
         <div class="toolbar-divider"></div>
-        <button class="tool-btn" id="new-editor-tab-btn">New Editor Tab</button>
-        <button class="tool-btn" id="new-repl-toolbar-btn">New REPL</button>
+        <button class="tool-btn" id="new-editor-tab-btn" data-i18n="toolbar.newTab">New Editor Tab</button>
+        <button class="tool-btn" id="new-repl-toolbar-btn" data-i18n="toolbar.newRepl">New REPL</button>
     </div>
 
     <!-- 主体三栏 -->
     <div class="main-body">
         <!-- 左边栏 -->
         <aside class="sidebar collapsed" id="left-sidebar">
-            <div class="sidebar-header">File Explorer</div>
+            <div class="sidebar-header" data-i18n="sidebar.explorer">File Explorer</div>
             <!-- 工作区独立显示条 -->
             <div class="workspace-bar" id="workspace-bar">
-                <span class="workspace-label">Workspace</span>
+                <span class="workspace-label" data-i18n="sidebar.workspace">Workspace</span>
                 <span class="workspace-path" id="workspace-path-text">not set</span>
             </div>
             <div class="sidebar-content" style="padding: 0; display: flex; flex-direction: column;">
                 <div class="file-browser-toolbar">
-                    <button class="tool-btn" id="file-up-btn" title="Parent directory">↑</button>
-                    <button class="tool-btn" id="file-refresh-btn" title="Refresh">⟳</button>
+                    <button class="tool-btn" id="file-up-btn" title="Parent directory"
+                        data-i18n-title="sidebar.parentDir">↑</button>
+                    <button class="tool-btn" id="file-refresh-btn" title="Refresh"
+                        data-i18n-title="common.refresh">⟳</button>
                     <div class="file-path-display" id="file-path-display">workspace root</div>
                 </div>
                 <div class="file-tree" id="file-tree"></div>
@@ -145,41 +146,52 @@
                 <div class="tab-bar" id="editor-tab-bar">
                     <div style="display: flex; gap: 2px; align-items: flex-end;" id="editor-tabs"></div>
                     <div class="tab-actions">
-                        <button class="tool-btn" id="run-file-btn" title="Run whole file">Run File</button>
-                        <button class="tool-btn" id="run-selection-btn" title="Run selected code">Run Selection</button>
+                        <button class="tool-btn" id="run-file-btn" title="Run whole file"
+                            data-i18n-title="editor.runFileTitle" data-i18n="cmd.ws.runFile">Run File</button>
+                        <button class="tool-btn" id="run-selection-btn" title="Run selected code"
+                            data-i18n-title="editor.runSelectionTitle" data-i18n="cmd.ws.runSelection">Run
+                            Selection</button>
                     </div>
                 </div>
                 <div class="panel-content" style="padding: 0;">
-                    <textarea id="editor-textarea" spellcheck="false"
-                        placeholder="Open a code file to start editing..."></textarea>
+                    <textarea id="editor-textarea" spellcheck="false" placeholder="Open a code file to start editing..."
+                        data-i18n-placeholder="editor.placeholder"></textarea>
                     <!-- 欢迎页：没有打开任何文件时覆盖在编辑器上方 -->
                     <div class="welcome-view" id="welcome-view">
                         <div class="welcome-inner">
-                            <div class="welcome-logo">🦕</div>
+                            <img class="welcome-logo" src="img/logo.png" alt="Cretaceous">
                             <div class="welcome-title">Cretaceous</div>
-                            <div class="welcome-subtitle">REPL-oriented IDE for Common Lisp</div>
+                            <div class="welcome-subtitle" data-i18n="welcome.subtitle">REPL-oriented IDE for Common Lisp
+                            </div>
                             <div class="welcome-version" id="welcome-version">v0.1</div>
                             <div class="welcome-actions">
-                                <button class="tool-btn welcome-btn" id="welcome-new">New File</button>
-                                <button class="tool-btn welcome-btn" id="welcome-open">Open File</button>
-                                <button class="tool-btn welcome-btn" id="welcome-folder">Open Folder</button>
-                                <button class="tool-btn welcome-btn" id="welcome-settings">Settings</button>
-                                <button class="tool-btn welcome-btn" id="welcome-shortcuts">Shortcuts</button>
+                                <button class="tool-btn welcome-btn" id="welcome-new" data-i18n="toolbar.newFile">New
+                                    File</button>
+                                <button class="tool-btn welcome-btn" id="welcome-open" data-i18n="toolbar.openFile">Open
+                                    File</button>
+                                <button class="tool-btn welcome-btn" id="welcome-folder"
+                                    data-i18n="toolbar.openFolder">Open
+                                    Folder</button>
+                                <button class="tool-btn welcome-btn" id="welcome-settings"
+                                    data-i18n="welcome.settings">Settings</button>
+                                <button class="tool-btn welcome-btn" id="welcome-shortcuts"
+                                    data-i18n="welcome.shortcuts">Shortcuts</button>
                             </div>
                             <div class="welcome-body">
                                 <div class="welcome-panel">
-                                    <div class="welcome-keys-title">Quick keys</div>
+                                    <div class="welcome-keys-title" data-i18n="welcome.quickKeys">Quick keys</div>
                                     <div id="welcome-keys"></div>
                                 </div>
                                 <div class="welcome-panel">
                                     <div class="welcome-recent-head">
-                                        <span class="welcome-keys-title">Recent</span>
-                                        <span class="welcome-recent-clear" id="welcome-recent-clear">Clear</span>
+                                        <span class="welcome-keys-title" data-i18n="welcome.recent">Recent</span>
+                                        <span class="welcome-recent-clear" id="welcome-recent-clear"
+                                            data-i18n="welcome.clear">Clear</span>
                                     </div>
                                     <div id="welcome-recent"></div>
                                 </div>
                             </div>
-                            <div class="welcome-hint">Ctrl+O open file&#160;&#183;&#160;F5 run&#160;&#183;&#160;F1 all
+                            <div class="welcome-hint" data-i18n="welcome.hint">Ctrl+O open file · F5 run · F1 all
                                 shortcuts</div>
                         </div>
                     </div>
@@ -194,11 +206,17 @@
                 <div class="tab-bar" id="repl-tab-bar">
                     <div style="display: flex; gap: 2px; align-items: flex-end;" id="repl-tabs"></div>
                     <div class="tab-actions">
-                        <button class="tool-btn" id="new-repl-btn" title="Start new REPL">+ REPL</button>
-                        <button class="tool-btn" id="copy-btn" title="Copy all output">Copy</button>
-                        <button class="tool-btn" id="clear-btn" title="Clear output">Clear</button>
-                        <button class="tool-btn" id="interrupt-btn" title="Interrupt execution">Interrupt</button>
-                        <button class="tool-btn" id="restart-btn" title="Restart REPL">Restart</button>
+                        <button class="tool-btn" id="new-repl-btn" title="Start new REPL"
+                            data-i18n-title="repl.newTitle">+
+                            REPL</button>
+                        <button class="tool-btn" id="copy-btn" title="Copy all output" data-i18n-title="repl.copyTitle"
+                            data-i18n="repl.copy">Copy</button>
+                        <button class="tool-btn" id="clear-btn" title="Clear output" data-i18n-title="repl.clearTitle"
+                            data-i18n="repl.clear">Clear</button>
+                        <button class="tool-btn" id="interrupt-btn" title="Interrupt execution"
+                            data-i18n-title="repl.interruptTitle" data-i18n="cmd.ws.interruptRepl">Interrupt</button>
+                        <button class="tool-btn" id="restart-btn" title="Restart REPL"
+                            data-i18n-title="repl.restartTitle" data-i18n="repl.restart">Restart</button>
                     </div>
                 </div>
                 <div class="panel-content">
@@ -206,50 +224,56 @@
                 </div>
                 <div class="repl-input-row">
                     <textarea id="repl-input"
-                        placeholder="Enter to execute, Shift+Enter for new line, Ctrl+Enter to send input" disabled
-                        rows="3"></textarea>
-                    <button class="tool-btn" id="repl-copy-btn" disabled title="Copy selection">Copy</button>
-                    <button class="tool-btn" id="repl-paste-btn" disabled title="Paste to input">Paste</button>
-                    <button class="tool-btn" id="run-btn" disabled>Run</button>
+                        placeholder="Enter to execute, Shift+Enter for new line, Ctrl+Enter to send input"
+                        data-i18n-placeholder="repl.placeholder" disabled rows="3"></textarea>
+                    <button class="tool-btn" id="repl-copy-btn" disabled title="Copy selection"
+                        data-i18n-title="repl.copySelection" data-i18n="repl.copy">Copy</button>
+                    <button class="tool-btn" id="repl-paste-btn" disabled title="Paste to input"
+                        data-i18n-title="repl.pasteTitle" data-i18n="repl.paste">Paste</button>
+                    <button class="tool-btn" id="run-btn" disabled data-i18n="repl.run">Run</button>
                 </div>
             </section>
         </main>
 
         <!-- 右边区域 -->
         <aside class="sidebar right collapsed" id="right-sidebar">
-            <div class="sidebar-header">Environment Browser</div>
+            <div class="sidebar-header" data-i18n="env.title">Environment Browser</div>
             <div class="sidebar-content" style="padding: 0; display: flex; flex-direction: column;">
                 <div class="env-toolbar">
-                    <div
-                        style="padding: 2px 12px; font-size: 10px; color: var(--text-muted); border-bottom: 1px solid var(--border-color);">
+                    <div style="padding: 2px 12px; font-size: 10px; color: var(--text-muted); border-bottom: 1px solid var(--border-color);"
+                        data-i18n="env.hint">
                         Right-click package to manage autocomplete scope
                     </div>
-                    <button class="tool-btn" id="env-refresh-btn" title="Refresh">⟳</button>
+                    <button class="tool-btn" id="env-refresh-btn" title="Refresh"
+                        data-i18n-title="common.refresh">⟳</button>
                     <input type="text" class="env-search" id="env-search" name="env-search"
-                        placeholder="Filter packages...">
+                        placeholder="Filter packages..." data-i18n-placeholder="env.filterPackages">
                 </div>
 
                 <!-- 分区一：ASDF 系统 -->
                 <div class="env-section" id="asdf-section">
                     <div class="env-section-header">
-                        <span class="env-section-title">ASDF Systems</span>
+                        <span class="env-section-title" data-i18n="env.asdf">ASDF Systems</span>
                         <span class="env-count" id="asdf-count">0</span>
                     </div>
                     <div class="asdf-toolbar">
                         <input type="text" class="env-search" id="asdf-input" name="asdf-input"
-                            placeholder="System name...">
-                        <button class="tool-btn" id="asdf-load-btn" title="Load system">Load</button>
-                        <button class="tool-btn" id="asdf-load-file-btn" title="Load .asd file">File</button>
-                        <button class="tool-btn" id="asdf-refresh-btn" title="Refresh">⟳</button>
+                            placeholder="System name..." data-i18n-placeholder="env.systemName">
+                        <button class="tool-btn" id="asdf-load-btn" title="Load system" data-i18n-title="env.loadTitle"
+                            data-i18n="env.load">Load</button>
+                        <button class="tool-btn" id="asdf-load-file-btn" title="Load .asd file"
+                            data-i18n-title="env.loadFileTitle" data-i18n="env.loadFile">File</button>
+                        <button class="tool-btn" id="asdf-refresh-btn" title="Refresh"
+                            data-i18n-title="common.refresh">⟳</button>
                     </div>
-                    <div class="asdf-hint">Discoverable systems · click to load / reload</div>
+                    <div class="asdf-hint" data-i18n="env.asdfHint">Discoverable systems · click to load / reload</div>
                     <div class="asdf-list" id="asdf-system-list"></div>
                 </div>
 
                 <!-- 分区二：CL 包 -->
                 <div class="env-section env-packages-section">
                     <div class="env-section-header">
-                        <span class="env-section-title">Packages</span>
+                        <span class="env-section-title" data-i18n="env.packages">Packages</span>
                         <span class="env-count" id="pkg-count">0</span>
                     </div>
                     <div class="env-tree" id="env-package-list"></div>
@@ -269,10 +293,11 @@
         <div class="modal-box">
             <div class="modal-title" id="create-modal-title">New Item</div>
             <div class="modal-path" id="create-modal-path">In: workspace root</div>
-            <input type="text" class="modal-input" id="create-modal-input" placeholder="Enter name...">
+            <input type="text" class="modal-input" id="create-modal-input" placeholder="Enter name..."
+                data-i18n-placeholder="create.placeholder">
             <div class="modal-actions">
-                <button class="tool-btn" id="create-modal-cancel">Cancel</button>
-                <button class="tool-btn" id="create-modal-ok">OK</button>
+                <button class="tool-btn" id="create-modal-cancel" data-i18n="common.cancel">Cancel</button>
+                <button class="tool-btn" id="create-modal-ok" data-i18n="common.ok">OK</button>
             </div>
         </div>
     </div>
@@ -283,17 +308,19 @@
             <div class="modal-title" id="file-select-title">Select File</div>
             <div class="file-select-path" id="file-select-path">workspace root</div>
             <div class="file-select-toolbar">
-                <button class="tool-btn" id="file-select-up">↑ Parent</button>
-                <button class="tool-btn" id="file-select-refresh">⟳ Refresh</button>
+                <button class="tool-btn" id="file-select-up" data-i18n="fileSelect.upParent">↑ Parent</button>
+                <button class="tool-btn" id="file-select-refresh" data-i18n="fileSelect.refresh">⟳ Refresh</button>
             </div>
             <div class="file-select-list" id="file-select-list"></div>
             <div class="file-save-name" id="file-save-name-row" style="display: none; margin-bottom: 12px;">
-                <div style="font-size: 11px; color: var(--text-dim); margin-bottom: 4px;">File name:</div>
+                <div style="font-size: 11px; color: var(--text-dim); margin-bottom: 4px;"
+                    data-i18n="fileSelect.fileName">
+                    File name:</div>
                 <input type="text" class="modal-input" id="file-save-name-input" style="margin-bottom: 0;">
             </div>
             <div class="modal-actions">
-                <button class="tool-btn" id="file-select-cancel">Cancel</button>
-                <button class="tool-btn" id="file-select-ok">OK</button>
+                <button class="tool-btn" id="file-select-cancel" data-i18n="common.cancel">Cancel</button>
+                <button class="tool-btn" id="file-select-ok" data-i18n="common.ok">OK</button>
             </div>
         </div>
     </div>
@@ -301,11 +328,11 @@
     <!-- 确认弹窗（替代原生 confirm） -->
     <div class="modal-overlay" id="confirm-modal">
         <div class="modal-box">
-            <div class="modal-title" id="confirm-modal-title">Confirm</div>
+            <div class="modal-title" id="confirm-modal-title" data-i18n="confirm.title">Confirm</div>
             <div class="modal-path" id="confirm-modal-message"></div>
             <div class="modal-actions">
-                <button class="tool-btn" id="confirm-modal-cancel">Cancel</button>
-                <button class="tool-btn" id="confirm-modal-ok">OK</button>
+                <button class="tool-btn" id="confirm-modal-cancel" data-i18n="common.cancel">Cancel</button>
+                <button class="tool-btn" id="confirm-modal-ok" data-i18n="common.ok">OK</button>
             </div>
         </div>
     </div>
@@ -316,15 +343,15 @@
             <div class="modal-title" id="symbol-info-title">Symbol Info</div>
             <div class="symbol-info-meta" id="symbol-info-meta"></div>
             <div class="symbol-info-section">
-                <div class="symbol-info-label">Signature</div>
+                <div class="symbol-info-label" data-i18n="symbol.signature">Signature</div>
                 <div class="symbol-info-code" id="symbol-info-arglist">-</div>
             </div>
             <div class="symbol-info-section">
-                <div class="symbol-info-label">Documentation</div>
+                <div class="symbol-info-label" data-i18n="symbol.documentation">Documentation</div>
                 <div class="symbol-info-doc" id="symbol-info-doc">-</div>
             </div>
             <div class="modal-actions">
-                <button class="tool-btn" id="symbol-info-close">Close</button>
+                <button class="tool-btn" id="symbol-info-close" data-i18n="common.close">Close</button>
             </div>
         </div>
     </div>
@@ -332,26 +359,26 @@
     <!-- 运行时错误调试弹窗 -->
     <div class="modal-overlay" id="debug-modal">
         <div class="modal-box" style="width: 580px;">
-            <div class="modal-title" style="color: #ff5566;">Runtime Error</div>
+            <div class="modal-title" style="color: #ff5566;" data-i18n="debug.title">Runtime Error</div>
             <div class="debug-error-message" id="debug-error-message">Unknown error</div>
 
             <div class="symbol-info-section">
-                <div class="symbol-info-label">Source Location</div>
+                <div class="symbol-info-label" data-i18n="debug.sourceLocation">Source Location</div>
                 <div class="symbol-info-code" id="debug-source-loc">-</div>
             </div>
 
             <div class="symbol-info-section">
-                <div class="symbol-info-label">Backtrace</div>
+                <div class="symbol-info-label" data-i18n="debug.backtrace">Backtrace</div>
                 <div class="debug-backtrace" id="debug-backtrace">-</div>
             </div>
 
             <div class="symbol-info-section">
-                <div class="symbol-info-label">Restart Options</div>
+                <div class="symbol-info-label" data-i18n="debug.restarts">Restart Options</div>
                 <div class="debug-restarts" id="debug-restarts"></div>
             </div>
 
             <div class="modal-actions">
-                <button class="tool-btn" id="debug-close-btn">Close</button>
+                <button class="tool-btn" id="debug-close-btn" data-i18n="common.close">Close</button>
             </div>
         </div>
     </div>
@@ -359,10 +386,10 @@
     <!-- 启动REPL选择弹窗 -->
     <div class="modal-overlay" id="repl-select-modal">
         <div class="modal-box" style="width: 360px;">
-            <div class="modal-title">Start REPL Session</div>
+            <div class="modal-title" data-i18n="replSelect.title">Start REPL Session</div>
             <div class="repl-select-list" id="repl-select-list"></div>
             <div class="modal-actions">
-                <button class="tool-btn" id="repl-select-cancel">Cancel</button>
+                <button class="tool-btn" id="repl-select-cancel" data-i18n="common.cancel">Cancel</button>
             </div>
         </div>
     </div>
@@ -370,44 +397,53 @@
     <!-- 设置弹窗 -->
     <div class="modal-overlay" id="settings-modal">
         <div class="modal-box" style="width: 560px;">
-            <div class="modal-title">Settings</div>
+            <div class="modal-title" data-i18n="settings.title">Settings</div>
             <div class="settings-path" id="settings-path">-</div>
             <div class="settings-body">
-                <div class="settings-section-title">Editor</div>
+                <div class="settings-section-title" data-i18n="settings.editorSection">Editor</div>
                 <div class="settings-row">
-                    <label for="set-font-size">Font size (px)</label>
+                    <label for="set-font-size" data-i18n="settings.fontSize">Font size (px)</label>
                     <input type="number" id="set-font-size" class="settings-input" min="10" max="28" step="1">
                 </div>
                 <div class="settings-row">
-                    <label for="set-tab-size">Tab size</label>
+                    <label for="set-tab-size" data-i18n="settings.tabSize">Tab size</label>
                     <input type="number" id="set-tab-size" class="settings-input" min="1" max="8" step="1">
                 </div>
                 <div class="settings-row">
-                    <label for="set-word-wrap">Word wrap</label>
+                    <label for="set-word-wrap" data-i18n="settings.wordWrap">Word wrap</label>
                     <input type="checkbox" id="set-word-wrap" class="settings-check">
                 </div>
                 <div class="settings-row">
-                    <label for="set-line-numbers">Show line numbers</label>
+                    <label for="set-line-numbers" data-i18n="settings.lineNumbers">Show line numbers</label>
                     <input type="checkbox" id="set-line-numbers" class="settings-check">
                 </div>
                 <div class="settings-row">
-                    <label for="set-auto-complete">Auto complete while typing</label>
+                    <label for="set-auto-complete" data-i18n="settings.autoComplete">Auto complete while typing</label>
                     <input type="checkbox" id="set-auto-complete" class="settings-check">
                 </div>
-                <div class="settings-section-title">Layout</div>
+                <div class="settings-section-title" data-i18n="settings.layoutSection">Layout</div>
                 <div class="settings-row">
-                    <label for="set-left-open">Left sidebar open on start</label>
+                    <label for="set-left-open" data-i18n="settings.leftOpen">Left sidebar open on start</label>
                     <input type="checkbox" id="set-left-open" class="settings-check">
                 </div>
                 <div class="settings-row">
-                    <label for="set-right-open">Right sidebar open on start</label>
+                    <label for="set-right-open" data-i18n="settings.rightOpen">Right sidebar open on start</label>
                     <input type="checkbox" id="set-right-open" class="settings-check">
+                </div>
+                <div class="settings-section-title" data-i18n="settings.language.section">Language</div>
+                <div class="settings-row">
+                    <label for="set-language" data-i18n="settings.language.label">Interface language</label>
+                    <select id="set-language" class="settings-select">
+                        <option value="auto" data-i18n="settings.language.auto">Follow system</option>
+                        <option value="zh-CN" data-i18n="settings.language.zh">简体中文</option>
+                        <option value="en-US" data-i18n="settings.language.en">English</option>
+                    </select>
                 </div>
             </div>
             <div class="modal-actions">
-                <button class="tool-btn" id="settings-defaults">Restore Defaults</button>
-                <button class="tool-btn" id="settings-cancel">Cancel</button>
-                <button class="tool-btn" id="settings-save">Save</button>
+                <button class="tool-btn" id="settings-defaults" data-i18n="settings.restore">Restore Defaults</button>
+                <button class="tool-btn" id="settings-cancel" data-i18n="common.cancel">Cancel</button>
+                <button class="tool-btn" id="settings-save" data-i18n="settings.save">Save</button>
             </div>
         </div>
     </div>
@@ -415,28 +451,32 @@
     <!-- 关于弹窗 -->
     <div class="modal-overlay" id="about-modal">
         <div class="modal-box" style="width: 460px;">
-            <div class="modal-title">About Cretaceous</div>
+            <div class="modal-title" data-i18n="about.title">About Cretaceous</div>
             <div class="about-body">
-                <div class="about-line"><span class="about-label">Version</span><span id="about-version">v0.1</span>
+                <div class="about-line"><span class="about-label" data-i18n="about.version">Version</span><span
+                        id="about-version">v0.1</span>
                 </div>
-                <div class="about-line"><span class="about-label">Kind</span><span>REPL-oriented IDE for Common
-                        Lisp</span>
+                <div class="about-line"><span class="about-label" data-i18n="about.kind">Kind</span><span
+                        data-i18n="welcome.subtitle">REPL-oriented IDE for Common Lisp</span>
                 </div>
-                <div class="about-line"><span class="about-label">Host</span><span>Python + PyWebView</span></div>
-                <div class="about-line"><span class="about-label">Editor</span><span>CodeMirror 5</span></div>
-                <div class="about-line"><span class="about-label">Backend</span><span>SBCL (Steel Bank Common
-                        Lisp)</span>
+                <div class="about-line"><span class="about-label" data-i18n="about.host">Host</span><span>Python +
+                        PyWebView</span></div>
+                <div class="about-line"><span class="about-label" data-i18n="about.editor">Editor</span><span>CodeMirror
+                        5</span></div>
+                <div class="about-line"><span class="about-label" data-i18n="about.backend">Backend</span><span>SBCL
+                        (Steel Bank Common Lisp)</span>
                 </div>
-                <div class="about-line"><span class="about-label">Indentation</span><span>ported from SLIME 2.32</span>
+                <div class="about-line"><span class="about-label" data-i18n="about.indentation">Indentation</span><span
+                        data-i18n="about.indentValue">ported from SLIME 2.32</span>
                 </div>
-                <div class="about-note">
+                <div class="about-note" data-i18n="about.note">
                     Cretaceous is an independent, non-commercial project. It talks to your own
                     SBCL process over a local socket and never uploads your code anywhere.
                 </div>
             </div>
             <div class="modal-actions" style="margin-top: 16px;">
-                <button class="tool-btn" id="about-github">Project Homepage</button>
-                <button class="tool-btn" id="about-close">Close</button>
+                <button class="tool-btn" id="about-github" data-i18n="about.homepage">Project Homepage</button>
+                <button class="tool-btn" id="about-close" data-i18n="common.close">Close</button>
             </div>
         </div>
     </div>
@@ -444,10 +484,10 @@
     <!-- 快捷键一览弹窗 -->
     <div class="modal-overlay" id="shortcuts-modal">
         <div class="modal-box" style="width: 520px;">
-            <div class="modal-title">Keyboard Shortcuts</div>
+            <div class="modal-title" data-i18n="shortcuts.title">Keyboard Shortcuts</div>
             <div class="shortcuts-body" id="shortcuts-list"></div>
             <div class="modal-actions">
-                <button class="tool-btn" id="shortcuts-close">Close</button>
+                <button class="tool-btn" id="shortcuts-close" data-i18n="common.close">Close</button>
             </div>
         </div>
     </div>
@@ -455,6 +495,15 @@
     <!-- 全局右键菜单 -->
     <div class="context-menu" id="context-menu"></div>
 
+    <script src="lang/en-US.js"></script>
+    <script src="lang/zh-CN.js"></script>
+    <script src="js/core/i18n.js"></script>
+    <script>
+        /* 首屏：按系统语言立刻套一次，默认（跟随系统）不会看到英文闪一下再变中文。
+           用户手动指定过语言时，app.js 读到设置后会再校正一次。 */
+        Cretaceous.i18n.init({ language: 'auto' });
+        Cretaceous.i18n.applyDom(document);
+    </script>
     <script src="js/core/bridge.js"></script>
     <script src="js/core/commands.js"></script>
     <script src="js/core/quickopen.js"></script>
@@ -467,6 +516,14 @@
     <script src="js/editor/languages/commonlisp/specs.js"></script>
     <script src="js/editor/languages/commonlisp/indent.js"></script>
     <script src="js/editor/languages/commonlisp.js"></script>
+    <script src="js/app-state.js"></script>
+    <script src="js/app-utils.js"></script>
+    <script src="js/features/files.js"></script>
+    <script src="js/features/dialogs.js"></script>
+    <script src="js/features/tabs.js"></script>
+    <script src="js/features/repl.js"></script>
+    <script src="js/features/env.js"></script>
+    <script src="js/features/editor.js"></script>
     <script src="js/app.js"></script>
 </body>
 

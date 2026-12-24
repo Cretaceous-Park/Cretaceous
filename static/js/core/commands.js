@@ -15,6 +15,11 @@
 (function (global) {
     'use strict';
 
+    // i18n 取词：i18n.js 未加载时原样返回 key
+    const tr = function (key, params) {
+        return (typeof window.t === 'function') ? window.t(key, params) : key;
+    };
+
     const registry = new Map();   // id → 命令定义
     const keyMap = new Map();     // 规范化按键 → id
 
@@ -69,6 +74,7 @@
         registry.set(def.id, {
             id: def.id,
             label: def.label || def.id,
+            labelKey: def.labelKey || ('cmd.' + def.id),
             keys: keysList,
             scope: def.scope || 'global',
             bind: def.bind !== false,
@@ -89,6 +95,14 @@
         return def.id;
     }
 
+    /* 取命令的显示名：优先语言包，没有译文就回退注册时写的英文 label */
+    function labelOf(def) {
+        if (!def) return '';
+        const key = def.labelKey || ('cmd.' + def.id);
+        const text = tr(key);
+        return (text && text !== key) ? text : (def.label || def.id);
+    }
+
     function registerAll(list) {
         (list || []).forEach(register);
     }
@@ -104,7 +118,7 @@
         } catch (err) {
             console.error('[commands] 命令执行出错：' + id, err);
             if (typeof setStatus === 'function') {
-                setStatus('命令执行出错：' + (err && err.message ? err.message : err), true);
+                setStatus(tr('status.cmdError', { msg: (err && err.message ? err.message : err) }), true);
             }
         }
         return true;
@@ -179,6 +193,7 @@
         register: register,
         registerAll: registerAll,
         get: function (id) { return registry.get(id); },
+        labelOf: labelOf,
         list: function () { return Array.from(registry.values()); },
         run: run,
         bindMenus: bindMenus,

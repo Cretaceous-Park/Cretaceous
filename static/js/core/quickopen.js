@@ -1,7 +1,7 @@
 /* ==========================================================================
  * 快速打开（Ctrl+P）与跳转到行（Ctrl+G）—— 顶部浮层调色板
  *
- * 设计取舍：
+ * 实现要点：
  *   - DOM 全部在首次调用时创建，index.html 里不写标记（少一处需要手工同步的地方）
  *   - 文件索引由后端 index_workspace_files 提供（os.walk 剪枝），前端只做筛选与排序，
  *     这样敲键盘不会反复打盘；结果在前端缓存 20 秒，切工作区时由 app.js 调 invalidate()
@@ -17,6 +17,12 @@
  * ========================================================================== */
 (function (global) {
     'use strict';
+
+    // i18n 不可用时退化成 key 本身，绝不因为语言包没加载就崩
+    function tr(key, params) {
+        const I = global.Cretaceous && global.Cretaceous.i18n;
+        return I ? I.t(key, params) : key;
+    }
 
     const MAX_ROWS = 60;          // 列表最多渲染多少行
     const CACHE_TTL = 20000;      // 文件索引缓存有效期（毫秒）
@@ -182,7 +188,7 @@
         const api = global.pywebview && global.pywebview.api;
         if (!api || typeof api.index_workspace_files !== 'function') {
             cache.files = [];
-            cache.error = '后端未就绪';
+            cache.error = tr('quickopen.error.notReady');
             return Promise.resolve();
         }
 
@@ -192,9 +198,7 @@
             if (res && res.success) {
                 cache.files = res.files || [];
                 cache.at = Date.now();
-                cache.error = res.truncated
-                    ? '文件过多，只索引了前 ' + res.count + ' 个'
-                    : '';
+                cache.error = res.truncated ? tr('quickopen.error.truncated', { count: res.count }) : '';
             } else {
                 cache.files = [];
                 cache.error = (res && res.message) || '索引失败';
@@ -245,9 +249,7 @@
         if (!cache.files.length) {
             const empty = document.createElement('div');
             empty.className = 'qo-empty';
-            empty.textContent = cache.error
-                ? cache.error + '（Workspace → Set as Workspace 后重试）'
-                : '没有可打开的文件，先用 Ctrl+Shift+O 选一个工作区目录';
+            empty.textContent = cache.error ? cache.error + tr('quickopen.error.retryHint') : tr('quickopen.empty.noFiles');
             listEl.appendChild(empty);
             rows = [];
             updateFooter();
@@ -295,7 +297,7 @@
             if (ctx.isOpen && ctx.isOpen(it.file.path)) {
                 const badge = document.createElement('span');
                 badge.className = 'qo-badge';
-                badge.textContent = '已打开';
+                badge.textContent = tr('quickopen.badge.opened');
                 row.appendChild(badge);
             }
 
@@ -317,11 +319,10 @@
         const text = document.createElement('div');
         text.className = 'qo-empty';
         if (!editor) {
-            text.textContent = '没有打开的编辑器';
+            text.textContent = tr('quickopen.line.noEditor');
         } else {
             const pos = editor.getCursor();
-            text.textContent = '当前位置：第 ' + (pos.line + 1) + ' 行，第 ' + (pos.ch + 1)
-                + ' 列 · 全文共 ' + editor.lineCount() + ' 行';
+            text.textContent = tr('quickopen.line.cursor', { line: pos.line + 1, col: pos.ch + 1, total: editor.lineCount() });
         }
         listEl.appendChild(text);
         rows = [];
@@ -331,13 +332,11 @@
     function updateFooter() {
         if (!countEl) return;
         if (mode === 'file') {
-            countEl.textContent = cache.files.length
-                ? (rows.length + ' / ' + cache.files.length + ' 个文件')
-                : '';
-            hintEl.textContent = '↑↓ 选择 · Enter 打开 · Esc 关闭';
+            countEl.textContent = cache.files.length ? tr('quickopen.footer.count', { shown: rows.length, total: cache.files.length }) : '';
+            hintEl.textContent = tr('quickopen.footer.keysFiles');
         } else {
             countEl.textContent = '';
-            hintEl.textContent = 'Enter 跳转 · Esc 关闭';
+            hintEl.textContent = tr('quickopen.footer.keysLine');
         }
     }
 
@@ -403,7 +402,7 @@
         const raw = String(inputEl.value || '').trim();
         const m = /^(\d+)\s*[:,;\s]\s*(\d+)$/.exec(raw) || /^(\d+)$/.exec(raw);
         if (!m) {
-            hintEl.textContent = '请输入行号，例如 12 或 12:5';
+            hintEl.textContent = tr('quickopen.line.invalid');
             return;
         }
 
@@ -472,11 +471,11 @@
         if (isOpen()) { close(); return; }
         mode = 'file';
         ctx = opts || {};
-        openWith('输入文件名筛选（模糊匹配，多个词用空格分隔，例如 core set）');
+        openWith(tr('quickopen.placeholder.files'));
         // 先用缓存立刻出结果，再按需刷新索引
         renderList('');
         if (!cache.files.length) {
-            countEl.textContent = '正在索引工作区…';
+            countEl.textContent = tr('quickopen.indexing');
         }
         loadIndex(false).then(function () { renderList(inputEl.value); });
     }
@@ -490,7 +489,7 @@
         if (!editor) return false;
 
         const pos = editor.getCursor();
-        openWith('行号，例如 12 或 12:5（行:列）· 共 ' + editor.lineCount() + ' 行');
+        openWith(tr('quickopen.placeholder.line', { total: editor.lineCount() }));
         inputEl.value = String(pos.line + 1);
         inputEl.select();
         renderList('');

@@ -33,6 +33,7 @@ DEFAULTS = {
     "ui": {
         "leftSidebarOpen": False,   # 启动时展开左栏
         "rightSidebarOpen": False,  # 启动时展开右栏
+        "language": "auto",         # 界面语言：auto / zh-CN / en-US
     },
 }
 
@@ -42,6 +43,10 @@ LIMITS = {
     ("editor", "tabSize"): (1, 8),
 }
 
+# 枚举类设置：只认列表里的值，其他一律回落默认
+ENUMS = {
+    ("ui", "language"): ("auto", "zh-CN", "en-US"),
+}
 
 # ========== 函数 ==========
 def config_dir() -> Path:
@@ -93,6 +98,9 @@ def sanitize(raw) -> dict:
 
             else:
                 values[key] = value if isinstance(value, type(default)) else default
+                allowed = ENUMS.get((section, key))
+                if allowed and values[key] not in allowed:
+                    values[key] = default
 
         out[section] = values
 

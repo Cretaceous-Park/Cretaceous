@@ -1,6 +1,12 @@
 /* ==========================================================================
    Common Lisp 缩进规格表（specs.js）
    --------------------------------------------------------------------------
+   本文件是 SLIME 的衍生作品，来源与许可见下：
+     SLIME — Copyright (C) the SLIME contributors
+     Licensed GPL-2.0-or-later — https://github.com/slime/slime
+   Cretaceous 整体以 GPL-3.0-or-later 发布（仓库根 LICENSE），本文件沿用同一许可。
+
+   This file is derived from SLIME and is distributed under the same terms.
    数据来自 SLIME 2.32 contrib/slime-cl-indent.el 的
    `common-lisp-init-standard-indentation'（1726-1813 行）。
 

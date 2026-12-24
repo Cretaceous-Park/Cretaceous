@@ -1133,9 +1133,13 @@ body::after {
 }
 
 .welcome-logo {
-    font-size: 34px;
-    line-height: 1.2;
-    margin-bottom: 4px;
+    display: block;
+    width: clamp(56px, 9vh, 96px);
+    height: clamp(56px, 9vh, 96px);
+    margin: 0 auto 8px;
+    border-radius: 50%;
+    object-fit: cover;
+    filter: drop-shadow(0 0 20px rgba(51, 255, 102, 0.22));
 }
 
 .welcome-title {
@@ -1441,4 +1445,26 @@ body::after {
     font-family: var(--font-mono);
     font-size: 11px;
     color: var(--text-muted);
+}
+
+/* 界面语言下拉（设置弹窗） */
+.settings-select {
+    min-width: 140px;
+    background: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    font-family: var(--font-mono), serif;
+    font-size: 13px;
+    padding: 4px 8px;
+    outline: none;
+    cursor: pointer;
+}
+
+.settings-select:focus {
+    border-color: var(--text-dim);
+}
+
+.settings-select option {
+    background: var(--bg-primary);
+    color: var(--text-primary);
 }

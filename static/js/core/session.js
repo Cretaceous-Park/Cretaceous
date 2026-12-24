@@ -14,6 +14,11 @@
 (function (global) {
     'use strict';
 
+    // i18n 取词：i18n.js 未加载时原样返回 key
+    const tr = function (key, params) {
+        return (typeof window.t === 'function') ? window.t(key, params) : key;
+    };
+
     const SAVE_DELAY = 1200;        // 变化后延迟多久落盘
     const MAX_TABS = 20;            // 最多恢复多少个标签
     const MAX_BUFFER = 256 * 1024;  // 单个缓冲区内容不超过这么多字符才记
@@ -167,7 +172,7 @@
         }
 
         if (typeof setStatus === 'function') {
-            setStatus('Restored ' + restored.length + ' tab(s) from last session');
+            setStatus(tr('status.restored', { count: restored.length }));
         }
         return restored.length;
     }
