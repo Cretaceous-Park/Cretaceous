@@ -13,11 +13,10 @@
 
 > ### ⚠️ Early alpha — expect bugs
 >
-> Cretaceous is under active development. There are no releases yet, on purpose: the
-> feature set is still moving and things break between commits. If you want to try it,
-> clone the repository and run it from source — but please don't use it for anything you
-> can't afford to lose. Bug reports are very welcome; they're the main thing driving the
-> project forward right now.
+> Cretaceous is under active development. The feature set is still moving and things break
+> between commits. A portable build is in the works; until it lands, run it from source.
+> Please don't use it for anything you can't afford to lose — and when it does break, an
+> issue is the most useful thing you can give back.
 
 ## What it is
 
@@ -47,6 +46,7 @@ experienced by someone who has tried all of it:
 | Option | Where it falls short |
 | --- | --- |
 | **Slime** | Genuinely excellent, if you already live in Emacs and are willing to learn it. Follow the official tutorial and you get one thing: a REPL window. Building a comfortable environment on top of that means understanding `company`, Emacs keybindings, load paths, and where everything lives. That's a real amount of work before you write any Lisp. |
+| **Lem** | A Common Lisp editor written in Common Lisp, in the Emacs tradition — and closer to "works out of the box" than hand-configuring Emacs. But the keybindings are still Emacs's. The SDL2 build opens with no visible buttons or menu bar: you either already know the shortcuts, or you spend the first hour looking them up. |
 | **Lisp in a Box** | Last touched well over a decade ago. |
 | **Portacle** | A preconfigured Emacs + Slime bundle, and a good idea — but the author has said they aren't continuing it. It stops at SBCL 2.2 and isn't moving. |
 | **VS Code: Alive** | The older of the two VS Code plugins — and the thing Alive's successor was meant to replace. |
@@ -55,6 +55,15 @@ experienced by someone who has tried all of it:
 
 So every option has a hole in it. The question isn't which one is perfect — none is —
 but which hole you can live with.
+
+The download numbers say the same thing from a different angle. At the time of writing,
+the most-installed Common Lisp extension on the VS Code marketplace is a static-analysis
+plugin: highlighting plus a little closure analysis, no REPL integration at all. It has
+around 83,000 installs. The extension that actually tries to be a Lisp development
+environment, Alive, sits near 23,000. Its intended successor, Olive, is under 1,000.
+
+The most capable option is not the most used one. The one people can install and start
+using without a fight is.
 
 Cretaceous is not trying to beat Emacs. If you're an experienced Lisp hacker, use
 whatever you like: you already know how to bend an editor to your will, and nothing here
@@ -117,9 +126,27 @@ session restore, persisted settings, and a UI available in English and Chinese.
 **Requirements**
 
 - Windows 10 or 11 (tested; other platforms are untested)
-- Python 3.10+
-- [SBCL](https://www.sbcl.org/) on your `PATH`
+- [SBCL](https://www.sbcl.org/) on your `PATH` — see below
+- Python 3.10+ (only when running from source)
 - WebView2 Runtime (preinstalled on current Windows; otherwise install it from Microsoft)
+
+**Installing SBCL**
+
+Cretaceous does not bundle an interpreter. It drives whatever SBCL it finds on `PATH`, and
+that is deliberate: the same build is meant to drive ECL or another dialect once those
+backends exist, so shipping one interpreter inside the distribution would have answered
+that question permanently, and wrongly.
+
+On Windows, the official installer from
+[sbcl.org](https://www.sbcl.org/platform-table.html) sets `PATH` for you — install it and
+SBCL is usable with no further configuration. Verify from a fresh terminal:
+
+```bat
+sbcl --version
+```
+
+If that prints a version, Cretaceous will find it. If it doesn't, Cretaceous tells you so
+on startup instead of leaving you with an empty REPL.
 
 **Run from source**
 
