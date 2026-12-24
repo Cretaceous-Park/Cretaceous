@@ -15,9 +15,9 @@
 
 > ### ⚠️ 早期 alpha，请预期有 bug
 >
-> 项目正在密集开发中，功能还在变，两次提交之间就可能坏掉。便携版正在准备中，
-> 在那之前请从源码运行。不要用它做承担不起损失的事情——真出问题时，一个 Issue
-> 是你最有用的反馈。
+> 项目正在密集开发中，功能还在变，两次提交之间就可能坏掉。便携版已经放到
+> [releases 页面](https://github.com/Cretaceous-Park/Cretaceous/releases)，请按早期 alpha
+> 对待。不要用它做承担不起损失的事情——真出问题时，一个 Issue 是你最有用的反馈。
 
 ## 这是什么
 
@@ -112,8 +112,27 @@ SBCL 抛出条件时，调试器变成一个弹窗：条件、调用栈、可用
 
 - Windows 10 或 11（已测试；其它平台未测试）
 - [SBCL](https://www.sbcl.org/)，需要能通过 `PATH` 找到 `sbcl`——见下
-- Python 3.10+（仅从源码运行时需要）
 - WebView2 运行时（现在的 Windows 一般自带，否则从微软官网安装）
+- Python 3.10+（仅从源码运行时需要）
+
+**怎么跑起来**
+
+*便携版——不需要 Python*
+
+从 [releases 页面](https://github.com/Cretaceous-Park/Cretaceous/releases) 下载
+`win64.zip`，解压到任意位置，双击 `Cretaceous.exe` 即可。它不安装任何东西：不需要
+管理员权限、不写注册表、不起后台服务。不想要了，删掉文件夹就干净了。
+
+*从源码运行*
+
+```bat
+git clone git@github.com:Cretaceous-Park/Cretaceous.git
+cd Cretaceous
+python -m venv venv
+venv\Scripts\activate
+pip install -r requirements.txt
+python main.py
+```
 
 **安装 SBCL**
 
@@ -131,19 +150,9 @@ sbcl --version
 能打印出版本号，Cretaceous 就能找到它；找不到时它会在启动时直接告诉你，而不是给你一个
 空的 REPL 让你猜。
 
-**从源码运行**
+**第一次使用**
 
-```bat
-git clone git@github.com:Cretaceous-Park/Cretaceous.git
-cd Cretaceous
-python -m venv venv
-venv\Scripts\activate
-pip install -r requirements.txt
-python main.py
-```
-
-启动后：用「打开文件夹」选项目，用「+ REPL」启动解释器，`Enter` 执行、
-`Shift+Enter` 换行不发送。
+用「打开文件夹」选项目，用「+ REPL」启动解释器，`Enter` 执行、`Shift+Enter` 换行不发送。
 
 **调试前端**
 

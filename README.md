@@ -14,9 +14,10 @@
 > ### ⚠️ Early alpha — expect bugs
 >
 > Cretaceous is under active development. The feature set is still moving and things break
-> between commits. A portable build is in the works; until it lands, run it from source.
-> Please don't use it for anything you can't afford to lose — and when it does break, an
-> issue is the most useful thing you can give back.
+> between commits. Portable builds are on the
+> [releases page](https://github.com/Cretaceous-Park/Cretaceous/releases) — treat them as
+> early alpha. Please don't use it for anything you can't afford to lose — and when it does
+> break, an issue is the most useful thing you can give back.
 
 ## What it is
 
@@ -127,8 +128,28 @@ session restore, persisted settings, and a UI available in English and Chinese.
 
 - Windows 10 or 11 (tested; other platforms are untested)
 - [SBCL](https://www.sbcl.org/) on your `PATH` — see below
-- Python 3.10+ (only when running from source)
 - WebView2 Runtime (preinstalled on current Windows; otherwise install it from Microsoft)
+- Python 3.10+ — only when running from source
+
+**Run it**
+
+*Portable build — no Python needed*
+
+Download the `win64.zip` from the
+[releases page](https://github.com/Cretaceous-Park/Cretaceous/releases), unzip it anywhere,
+and run `Cretaceous.exe`. Nothing gets installed: no admin rights, no registry entries, no
+background service. Delete the folder and it's gone.
+
+*From source*
+
+```bat
+git clone git@github.com:Cretaceous-Park/Cretaceous.git
+cd Cretaceous
+python -m venv venv
+venv\Scripts\activate
+pip install -r requirements.txt
+python main.py
+```
 
 **Installing SBCL**
 
@@ -148,19 +169,10 @@ sbcl --version
 If that prints a version, Cretaceous will find it. If it doesn't, Cretaceous tells you so
 on startup instead of leaving you with an empty REPL.
 
-**Run from source**
+**First steps**
 
-```bat
-git clone git@github.com:Cretaceous-Park/Cretaceous.git
-cd Cretaceous
-python -m venv venv
-venv\Scripts\activate
-pip install -r requirements.txt
-python main.py
-```
-
-Then: `Open Folder` to pick a project, `New REPL` to start an interpreter, and evaluate
-with `Enter` (or `Shift+Enter` for a newline without sending).
+`Open Folder` to pick a project, `New REPL` to start an interpreter, and evaluate with
+`Enter` (or `Shift+Enter` for a newline without sending).
 
 **Debugging the front end**
 
