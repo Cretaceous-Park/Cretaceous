@@ -89,11 +89,44 @@ function closeReplSession(id) {
     });
 }
 
+/* 没有可用解释器时的空状态 */
+function renderReplSelectEmpty(container) {
+    const box = document.createElement('div');
+    box.className = 'repl-select-empty';
+
+    const title = document.createElement('div');
+    title.className = 'repl-select-empty-title';
+    title.textContent = tr('replSelect.none');
+
+    const hint = document.createElement('div');
+    hint.className = 'repl-select-empty-hint';
+    hint.textContent = tr('replSelect.noneHint');
+
+    const btn = document.createElement('button');
+    btn.className = 'tool-btn repl-select-empty-btn';
+    btn.textContent = tr('replSelect.downloadSbcl');
+    btn.addEventListener('click', () => {
+        window.pywebview.api.open_external_url('https://www.sbcl.org/platform-table.html');
+    });
+
+    box.appendChild(title);
+    box.appendChild(hint);
+    box.appendChild(btn);
+    container.appendChild(box);
+}
+
 /* 启动REPL选择弹窗 */
 function showReplSelectDialog() {
     window.pywebview.api.get_available_interpreters().then(list => {
         const listEl = document.getElementById('repl-select-list');
         listEl.innerHTML = '';
+
+        if (!list.length) {
+            renderReplSelectEmpty(listEl);
+            document.getElementById('repl-select-modal').classList.add('show');
+            return;
+        }
+
         list.forEach(item => {
             const fullName = `${item.language}_${item.interpreter}`;
             const running = !!replSessions[fullName];

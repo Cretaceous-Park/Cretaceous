@@ -706,6 +706,29 @@ body::after {
     color: var(--text-primary);
 }
 
+.repl-select-empty {
+    padding: 18px 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.repl-select-empty-title {
+    font-size: 13px;
+    color: var(--text-primary);
+}
+
+.repl-select-empty-hint {
+    font-size: 11px;
+    line-height: 1.7;
+    color: var(--text-dim);
+}
+
+.repl-select-empty-btn {
+    margin-top: 4px;
+}
+
 /* ========== 环境浏览器 ========== */
 .env-toolbar {
     padding: 8px 10px;

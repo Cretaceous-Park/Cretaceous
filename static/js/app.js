@@ -249,6 +249,11 @@ window.addEventListener('pywebviewready', async function () {
         // 初始无会话，默认隐藏 ASDF 面板
         const asdfSection = document.getElementById('asdf-section');
         if (asdfSection) asdfSection.style.display = 'none';
+
+        // 一个解释器都没有：启动时就把"去哪装"说清楚，别留个空 REPL 让人猜
+        if (!list.length) {
+            setTimeout(showReplSelectDialog, 400);
+        }
     });
 
     // 语言级编辑器配置（来自 rules/lib/*.yaml）

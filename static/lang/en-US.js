@@ -184,6 +184,9 @@ window.Cretaceous.Lang['en-US'] = {
 
     /* ---------- 启动 REPL 弹窗 ---------- */
     "replSelect.title": "Start REPL Session",
+    "replSelect.none": "No Lisp interpreter found",
+    "replSelect.noneHint": "Cretaceous drives whichever SBCL it finds on your PATH. The official Windows installer sets PATH for you: install it, restart Cretaceous, and it will be detected.",
+    "replSelect.downloadSbcl": "Get SBCL",
 
     /* ---------- 设置弹窗 ---------- */
     "settings.title": "Settings",

@@ -185,6 +185,9 @@ window.Cretaceous.Lang['zh-CN'] = {
 
     /* ---------- 启动 REPL 弹窗 ---------- */
     "replSelect.title": "启动 REPL 会话",
+    "replSelect.none": "没有找到 Lisp 解释器",
+    "replSelect.noneHint": "Cretaceous 驱动的是 PATH 上的 SBCL。Windows 官方安装包会自动配好 PATH：装完重启 Cretaceous 即可被识别。",
+    "replSelect.downloadSbcl": "下载 SBCL",
 
     /* ---------- 设置弹窗 ---------- */
     "settings.title": "设置",
