@@ -25,6 +25,12 @@ from core.bridge import harden_api
 from core.settings import SettingsStore, defaults
 from core.history import HistoryStore, SessionStore
 
+# PyInstaller 的 --windowed 构建下 sys.stdout / sys.stderr 是 None，
+# 任何 print 都会抛 AttributeError。这里兜住，日志静默丢弃。
+for _stream in ("stdout", "stderr"):
+    if getattr(sys, _stream) is None:
+        setattr(sys, _stream, open(os.devnull, "w", encoding="utf-8"))
+
 # ========== 类 ==========
 class CretaceousAPI:
     """暴露给前端的Python API接口"""
@@ -32,7 +38,8 @@ class CretaceousAPI:
     def __init__(self):
 
         # 初始化规则管理器，加载所有语言规则
-        base_dir = Path(__file__).parent  # 获取根目录
+        # 打包后资源随 exe 放在 sys._MEIPASS（onedir 布局下即 _internal/）
+        base_dir = Path(getattr(sys, "_MEIPASS", Path(__file__).parent))  # 获取根目录
         self.rule_manager = RuleManager(base_dir / "rules")
         self.detector = InterpreterDetector()
 
@@ -44,7 +51,9 @@ class CretaceousAPI:
         self.active_session_id: str | None = None
         self._backend_dir = base_dir / "backends"
         # 默认工作区：用户桌面，后续迭代支持自定义选择
-        self._default_workspace = Path.home() / "Desktop"
+        # 桌面可能被 OneDrive 重定向、也可能不存在，兜底回用户目录
+        _desktop = Path.home() / "Desktop"
+        self._default_workspace = _desktop if _desktop.is_dir() else Path.home()
         self._window = None  # 窗口对象引用，用于向前端推送消息
         # 文件与工作区管理器
         self.file_manager = FileManager(self._default_workspace)
@@ -656,9 +665,6 @@ if __name__ == "__main__":
         min_size=(800, 600)
     )
     api._set_window(window)
-
-    print("If display error, maybe need to install WebView2, please check:")
-    print("https://developer.microsoft.com/zh-cn/microsoft-edge/webview2/")
     # 需要前端开发者工具时设置环境变量 CRETACEOUS_DEBUG=1 再启动
     debug = os.environ.get("CRETACEOUS_DEBUG") == "1"
     gui = 'edgechromium' if sys.platform == 'win32' else None

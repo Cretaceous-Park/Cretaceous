@@ -13,6 +13,9 @@ desktop.ini
 *.swp
 
 # ---- 打包与临时产物 ----
+dist/
+build/
+*.spec
 *.zip
 *.log
 *.bak
