@@ -16,6 +16,7 @@
     <script src="lib/codemirror/codemirror.js"></script>
     <script src="lib/codemirror/mode/commonlisp/commonlisp.js"></script>
     <script src="lib/codemirror/addon/edit/matchbrackets.js"></script>
+    <script src="lib/codemirror/addon/edit/closebrackets.js"></script>
     <script src="lib/codemirror/addon/hint/show-hint.js"></script>
 </head>
 
@@ -163,7 +164,7 @@
                             <div class="welcome-title">Cretaceous</div>
                             <div class="welcome-subtitle" data-i18n="welcome.subtitle">REPL-oriented IDE for Common Lisp
                             </div>
-                            <div class="welcome-version" id="welcome-version">v0.1.0</div>
+                            <div class="welcome-version" id="welcome-version">v0.1.1</div>
                             <div class="welcome-actions">
                                 <button class="tool-btn welcome-btn" id="welcome-new" data-i18n="toolbar.newFile">New
                                     File</button>
@@ -239,11 +240,8 @@
         <aside class="sidebar right collapsed" id="right-sidebar">
             <div class="sidebar-header" data-i18n="env.title">Environment Browser</div>
             <div class="sidebar-content" style="padding: 0; display: flex; flex-direction: column;">
+                <div class="env-hint" data-i18n="env.hint">Right-click package to manage autocomplete scope</div>
                 <div class="env-toolbar">
-                    <div style="padding: 2px 12px; font-size: 10px; color: var(--text-muted); border-bottom: 1px solid var(--border-color);"
-                        data-i18n="env.hint">
-                        Right-click package to manage autocomplete scope
-                    </div>
                     <button class="tool-btn" id="env-refresh-btn" title="Refresh"
                         data-i18n-title="common.refresh">⟳</button>
                     <input type="text" class="env-search" id="env-search" name="env-search"
@@ -285,7 +283,7 @@
     <!-- 底部状态栏 -->
     <div class="status-bar">
         <span id="status-text">No active REPL session.</span>
-        <span style="margin-left: auto;">Cretaceous v0.1.0</span>
+        <span id="status-version" style="margin-left: auto;">Cretaceous v0.1.1</span>
     </div>
 
     <!-- 新建文件/文件夹 内联弹窗 -->
@@ -454,7 +452,7 @@
             <div class="modal-title" data-i18n="about.title">About Cretaceous</div>
             <div class="about-body">
                 <div class="about-line"><span class="about-label" data-i18n="about.version">Version</span><span
-                        id="about-version">v0.1.0</span>
+                        id="about-version">v0.1.1</span>
                 </div>
                 <div class="about-line"><span class="about-label" data-i18n="about.kind">Kind</span><span
                         data-i18n="welcome.subtitle">REPL-oriented IDE for Common Lisp</span>

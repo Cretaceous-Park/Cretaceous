@@ -44,12 +44,16 @@ class ReplSession:
 
         self._env_result = None # 环境查询结果
         self._env_event = threading.Event()
+        # env_query 是"一个请求一个等待槽位"的同步通道，而 js_api 是多线程调用的，
+        # 并发请求会互相覆盖结果（后到的请求读走别人先回的数据），必须串行化。
+        self._env_lock = threading.Lock()
 
         self.debug_callback = None # 调试事件回调
 
         # ---------- 特殊功能支持 ----------
         self._asdf_result = None
         self._asdf_event = threading.Event()
+        self._asdf_lock = threading.Lock()
 
 
     # ---------- 内部方法 ----------
@@ -246,25 +250,36 @@ class ReplSession:
         self.workspace = Path(path).resolve()
 
     def env_query(self, command: str, params: list[str] = None) -> dict:
-        """同步环境查询，返回结构化结果"""
+        """同步环境查询，返回结构化结果
+
+        这是"一个请求一个等待槽位"的同步通道（_env_event / _env_result 各只有一份），
+        而 js_api 是多线程调用的：两个请求并发进来会互相覆盖槽位，
+        先回来的结果被后发的请求读走，另一份数据直接丢失。
+        因此整段收发必须持锁，天然变成串行队列。
+        """
         if self.status != SessionStatus.READY or not self._socket:
             raise RuntimeError("Session is not ready")
-        
+
         params = params or []
         payload = "|".join([command] + params)
         encoded = base64.b64encode(payload.encode("utf-8")).decode("ascii")
         length = len(encoded)
         cmd = f"ENV|{length}\n{encoded}\n"
-        
-        self._env_event.clear()
-        self._env_result = None
-        self._socket.sendall(cmd.encode("utf-8"))
-        
-        if not self._env_event.wait(timeout=3):
-            raise RuntimeError("Environment query timeout")
-        
+
+        with self._env_lock:
+            self._env_event.clear()
+            self._env_result = None
+            self._socket.sendall(cmd.encode("utf-8"))
+
+            if not self._env_event.wait(timeout=10):
+                raise RuntimeError("Environment query timeout")
+
+            result = self._env_result
+
+        if result is None:
+            return {}
         try:
-            return json.loads(self._env_result)
+            return json.loads(result)
         except json.JSONDecodeError:
             return {}
 
@@ -279,24 +294,32 @@ class ReplSession:
         self._socket.sendall(cmd.encode("utf-8"))
 
     def asdf_query(self, command: str, params: list[str] = None) -> dict:
-        """同步 ASDF 操作，返回结构化结果"""
+        """同步 ASDF 操作，返回结构化结果
+
+        与 env_query 同理：槽位只有一份，必须持锁串行。
+        """
         if self.status != SessionStatus.READY or not self._socket:
             raise RuntimeError("Session is not ready")
-        
+
         params = params or []
         payload = "|".join([command] + params)
         encoded = base64.b64encode(payload.encode("utf-8")).decode("ascii")
         length = len(encoded)
         cmd = f"ASDF|{length}\n{encoded}\n"
-        
-        self._asdf_event.clear()
-        self._asdf_result = None
-        self._socket.sendall(cmd.encode("utf-8"))
-        
-        if not self._asdf_event.wait(timeout=10):  # ASDF加载可能较慢，超时放宽
-            raise RuntimeError("ASDF operation timeout")
-        
+
+        with self._asdf_lock:
+            self._asdf_event.clear()
+            self._asdf_result = None
+            self._socket.sendall(cmd.encode("utf-8"))
+
+            if not self._asdf_event.wait(timeout=30):  # ASDF 加载可能较慢
+                raise RuntimeError("ASDF operation timeout")
+
+            result = self._asdf_result
+
+        if result is None:
+            return {}
         try:
-            return json.loads(self._asdf_result)
+            return json.loads(result)
         except json.JSONDecodeError:
             return {}

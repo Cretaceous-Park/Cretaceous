@@ -524,7 +524,14 @@ window.addEventListener('pywebviewready', async function () {
         lineNumbers: SET ? SET.get('editor.lineNumbers', false) : false,
         lineWrapping: SET ? SET.get('editor.wordWrap', true) : true,
         matchBrackets: false,
-        autoCloseBrackets: true,
+        // 只配对 Lisp 真正成对的符号：圆括号和双引号。
+        // addon 默认表里还有单引号，而 Lisp 的 ' 是 quote 前缀，
+        // 一旦配对，输入 'foo 会变成 ''foo，反而打断简写语法。
+        autoCloseBrackets: {
+            pairs: '()""',
+            triples: '',
+            explode: '()'
+        },
         tabSize: tabSize,
         indentUnit: tabSize,
         indentWithTabs: false,

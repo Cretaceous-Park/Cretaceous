@@ -203,6 +203,8 @@ body::after {
 .workspace-path {
     color: var(--text-primary);
     font-family: var(--font-mono), serif;
+    min-width: 0;
+    max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -453,6 +455,8 @@ body::after {
 
 .file-path-display {
     flex: 1;
+    /* flex item 默认 min-width:auto，长路径会把按钮挤出容器，这里必须允许收缩 */
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -730,6 +734,14 @@ body::after {
 }
 
 /* ========== 环境浏览器 ========== */
+/* 说明文字独立成块，不参与工具栏的 flex 行，避免把搜索框压成一条缝 */
+.env-hint {
+    padding: 8px 12px 0;
+    font-size: 10px;
+    line-height: 1.5;
+    color: var(--text-muted);
+}
+
 .env-toolbar {
     padding: 8px 10px;
     border-bottom: 1px solid var(--border-color);

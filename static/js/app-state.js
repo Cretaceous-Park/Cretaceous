@@ -38,6 +38,7 @@ const replCopyBtn = document.getElementById('repl-copy-btn'); // REPL输入区�
 const replPasteBtn = document.getElementById('repl-paste-btn'); // REPL输入区粘贴按钮
 
 const packageSymbolCache = {}; // 包符号内存缓存，key=包名，value=符号数组
+const symbolLoadFailed = new Set(); // 拉取符号失败过的包，避免自动反复重试
 
 const DEFAULT_FORMAT_RULE = {
     default_indent: 2,

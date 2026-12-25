@@ -11,15 +11,17 @@ function loadEnvPackages() {
     window.pywebview.api.env_list_packages().then(res => {
         if (!res.success) return;
         renderEnvPackages(res.packages);
+        // 包列表刷新了，已勾选包的符号可能增减，顺手重新同步一遍
+        refreshSelectedPackageSymbols();
     });
 }
 
 // 全部加入补全
 function selectAllPackages() {
+    symbolLoadFailed.clear(); // 用户主动全选时，允许重试此前失败的包
     allPackages.forEach(pkg => {
         if (!selectedPackages.has(pkg)) {
             selectedPackages.add(pkg);
-            if (!packageSymbolCache[pkg]) loadEnvSymbols(pkg, null);
         }
     });
     refreshPackageChecks();
@@ -42,7 +44,7 @@ function togglePackageSelect(pkg) {
         setStatus(tr('status.pkgRemoved', { name: pkg }));
     } else {
         selectedPackages.add(pkg);
-        if (!packageSymbolCache[pkg]) loadEnvSymbols(pkg, null);
+        symbolLoadFailed.delete(pkg); // 重新勾选时允许重试
         setStatus(tr('status.pkgAdded', { name: pkg }));
     }
     refreshPackageChecks();
@@ -154,29 +156,109 @@ function renderEnvPackages(packages) {
     rebuildAutoCompleteCache();
 }
 
-function loadEnvSymbols(pkg, container) {
-    window.pywebview.api.env_list_symbols(pkg).then(res => {
-        if (!res.success) return;
-        // 存入内存缓存，供补全使用（不依赖DOM）
-        packageSymbolCache[pkg] = res.symbols.map(s => s.name);
+/* ===== 包符号：串行拉取队列 =====
+   后端 env_query 是"一个请求一个等待槽位"的同步通道，同时发多个请求时，
+   先回来的结果会被后发的请求读走，导致符号串包（现象就是只有第一个包能补全）。
+   所以所有符号请求都排进这里，一次只发一个；同一个包在排队期间被多次请求
+   （勾选、展开、刷新）会合并成一次网络往返。 */
+let symbolQueue = [];         // [{ pkg, waiters: [{ container, resolve }] }]
+let symbolLoadingItem = null; // 正在请求的那一项
 
-        // 渲染DOM（仅展开时显示）
-        if (container) {
-            container.innerHTML = '';
-            res.symbols.forEach(sym => {
-                const isExported = sym.exported === "true";
-                const el = document.createElement('div');
-                el.className = `env-symbol ${isExported ? '' : 'env-symbol-internal'}`;
-                el.innerHTML = `
-                    <span>${sym.name}${isExported ? '' : ' <span style="font-size:10px;">[int]</span>'}</span>
-                    <span class="env-symbol-type">${sym.type}</span>
-                `;
-                el.addEventListener('click', () => showSymbolInfo(pkg, sym.name));
-                container.appendChild(el);
-            });
+function pumpSymbolQueue() {
+    if (symbolLoadingItem || !symbolQueue.length) return;
+    const item = symbolQueue.shift();
+    symbolLoadingItem = item;
+
+    const settle = (ok, symbols, err) => {
+        symbolLoadingItem = null;
+        if (ok) {
+            // 存完整对象：展开渲染和补全都够用，不必再请求一次
+            packageSymbolCache[item.pkg] = symbols;
+            symbolLoadFailed.delete(item.pkg);
+        } else {
+            if (err) console.warn('[env] 拉取符号失败:', item.pkg, err);
+            symbolLoadFailed.add(item.pkg);
         }
+        item.waiters.forEach(w => {
+            if (ok && w.container) renderEnvSymbolList(item.pkg, w.container, symbols);
+            if (w.resolve) w.resolve(ok);
+        });
         rebuildAutoCompleteCache();
+        pumpSymbolQueue();
+    };
+
+    try {
+        Promise.resolve(window.pywebview.api.env_list_symbols(item.pkg)).then(res => {
+            if (!res || !res.success || !Array.isArray(res.symbols)) {
+                settle(false, null, (res && res.message) || 'no data');
+                return;
+            }
+            settle(true, res.symbols);
+        }, err => settle(false, null, err));
+    } catch (e) {
+        settle(false, null, e);
+    }
+}
+
+// 把一个包排进队列；同一个包的多次请求合并成一次
+function queuePackageSymbols(pkg, container, resolve) {
+    if (!pkg) {
+        if (resolve) resolve(false);
+        return;
+    }
+    if (symbolLoadingItem && symbolLoadingItem.pkg === pkg) {
+        symbolLoadingItem.waiters.push({ container: container, resolve: resolve });
+        return;
+    }
+    const queued = symbolQueue.find(it => it.pkg === pkg);
+    if (queued) {
+        queued.waiters.push({ container: container, resolve: resolve });
+        return;
+    }
+    symbolQueue.push({ pkg: pkg, waiters: [{ container: container, resolve: resolve }] });
+    pumpSymbolQueue();
+}
+
+// 只把"还没有缓存"的包排进队列，不等结果（补全重建时调用）
+function requestPackageSymbols(pkgs) {
+    (pkgs || []).forEach(pkg => {
+        if (!pkg || packageSymbolCache[pkg] || symbolLoadFailed.has(pkg)) return;
+        queuePackageSymbols(pkg, null, null);
     });
+}
+
+// 环境刷新后重新同步已勾选包的符号；不清旧缓存，避免补全列表短暂变空
+function refreshSelectedPackageSymbols() {
+    const pkgs = Array.from(selectedPackages);
+    if (!pkgs.length) return;
+    symbolLoadFailed.clear();
+    pkgs.forEach(pkg => queuePackageSymbols(pkg, null, null));
+}
+
+// 渲染符号列表（展开包时用）
+function renderEnvSymbolList(pkg, container, symbols) {
+    const list = symbols || packageSymbolCache[pkg] || [];
+    container.innerHTML = '';
+    list.forEach(sym => {
+        const isExported = sym.exported === "true";
+        const el = document.createElement('div');
+        el.className = `env-symbol ${isExported ? '' : 'env-symbol-internal'}`;
+        el.innerHTML = `
+            <span>${sym.name}${isExported ? '' : ' <span style="font-size:10px;">[int]</span>'}</span>
+            <span class="env-symbol-type">${sym.type}</span>
+        `;
+        el.addEventListener('click', () => showSymbolInfo(pkg, sym.name));
+        container.appendChild(el);
+    });
+}
+
+function loadEnvSymbols(pkg, container) {
+    // 已有缓存：展开时直接渲染，不再打扰后端
+    if (packageSymbolCache[pkg]) {
+        if (container) renderEnvSymbolList(pkg, container);
+        return Promise.resolve(true);
+    }
+    return new Promise(resolve => queuePackageSymbols(pkg, container, resolve));
 }
 
 function showSymbolInfo(pkg, name) {

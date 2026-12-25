@@ -192,7 +192,7 @@ function loadDriveTree() {
     window.pywebview.api.get_available_drives().then(res => {
         if (!res.success) return;
         currentDir = DRIVES_VIEW;
-        filePathDisplay.textContent = tr('sidebar.myComputer');
+        setFilePathDisplay(tr('sidebar.myComputer'));
         renderDriveTree(res.drives);
     });
 }
@@ -219,13 +219,13 @@ function renderDriveTree(drives) {
 function loadDirectory(dirPath = null) {
     window.pywebview.api.list_directory(dirPath).then(res => {
         if (!res.success) {
-            filePathDisplay.textContent = res.message || tr('status.loadFailedBare');
+            setFilePathDisplay(res.message || tr('status.loadFailedBare'));
             renderFileTree([]);
             return;
         }
 
         currentDir = dirPath;
-        filePathDisplay.textContent = dirPath || tr('sidebar.root');
+        setFilePathDisplay(dirPath || tr('sidebar.root'));
         renderFileTree(res.files);
     });
 }
@@ -254,10 +254,28 @@ function openFileFromPath(filePath) {
     });
 }
 
+// 路径太长时省略中间：留住开头的盘符和结尾的目录名，比单纯截尾有用得多。
+// 能用元素实际宽度估算最多放几个字符，侧栏拖宽后也大致跟着变。
+function shortPathForDisplay(path, el) {
+    if (!path) return '';
+    const width = (el && el.clientWidth) || 160;
+    const max = Math.max(14, Math.floor(width / 6.2) - 1);
+    if (path.length <= max) return path;
+    const keepTail = Math.max(8, Math.ceil((max - 3) * 0.55));
+    const keepHead = Math.max(4, max - 3 - keepTail);
+    return path.slice(0, keepHead) + '...' + path.slice(-keepTail);
+}
+
+// 统一写文件路径条：正向显示省略版，title 里留全路径
+function setFilePathDisplay(text) {
+    filePathDisplay.textContent = shortPathForDisplay(text, filePathDisplay);
+    filePathDisplay.title = text || '';
+}
+
 // 更新工作区显示条
 function updateWorkspaceDisplay(path) {
     const el = document.getElementById('workspace-path-text');
-    el.textContent = path || tr('sidebar.notSet');
+    el.textContent = path ? shortPathForDisplay(path, el) : tr('sidebar.notSet');
     el.title = path || '';
     // 工作区变了，快速打开的文件索引也失效
     if (window.Cretaceous && window.Cretaceous.QuickOpen) window.Cretaceous.QuickOpen.invalidate();

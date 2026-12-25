@@ -101,11 +101,18 @@ function rebuildAutoCompleteCache() {
     autoCompleteSymbols = [];
 
     // 1. 加入所有已勾选包的符号（从内存缓存读取，不依赖DOM展开）
+    const missing = [];
     selectedPackages.forEach(pkg => {
         const symbols = packageSymbolCache[pkg];
-        if (!symbols) return;
-        symbols.forEach(name => {
-            const key = name.toLowerCase();
+        if (!symbols) {
+            missing.push(pkg);
+            return;
+        }
+        symbols.forEach(sym => {
+            // 缓存里存的是符号对象，兼容一下纯字符串的老数据
+            const name = (sym && sym.name) ? sym.name : sym;
+            if (!name) return;
+            const key = String(name).toLowerCase();
             if (!seen.has(key)) {
                 seen.add(key);
                 autoCompleteSymbols.push(name);
@@ -123,6 +130,10 @@ function rebuildAutoCompleteCache() {
             autoCompleteSymbols.push(name);
         }
     });
+
+    // 3. 勾选过但还没有符号缓存的包：交给串行队列去拉，到货后会自动重建。
+    //    必须排队：后端同步查询通道不能并发，一次只能有一个请求在路上。
+    requestPackageSymbols(missing);
 }
 
 function lispAutoComplete(cm) {

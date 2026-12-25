@@ -295,6 +295,18 @@
           (t
            (return i)))))))
 
+;;; 反复修改同一个函数时，SBCL 每次都会打 "redefining FOO in DEFUN" 的
+;;; STYLE-WARNING。在 REPL 里这行噪音会淹没真正的输出，所以只静音这一类；
+;;; 其它 STYLE-WARNING（未使用变量、未声明变量等）仍然照常显示。
+(defun call-muffling-redefinition (thunk)
+  (handler-bind ((style-warning
+                   (lambda (condition)
+                     (when (search "redefining"
+                                   (princ-to-string condition)
+                                   :test #'char-equal)
+                       (muffle-warning condition)))))
+    (funcall thunk)))
+
 (defun line-column-of (text pos)
   "计算 TEXT 中 POS 处的行列号，返回 (values 行 列)，均从 1 开始"
   (let ((end (min (max (or pos 0) 0) (length text)))
@@ -637,7 +649,10 @@
                                               (line-column-of code (max form-start (1- pos-after)))
                                             (declare (ignore end-col))
                                             (setf *current-form-line-end* end-line)))
-                                        (setf final-result (eval form))
+                                        (setf final-result
+                                              (call-muffling-redefinition
+                                               (lambda ()
+                                                 (eval form))))
                                         (incf form-index)))))
                               (abort ()
                                 :report "Abort current execution"
