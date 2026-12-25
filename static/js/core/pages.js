@@ -18,7 +18,7 @@
         return (typeof window.t === 'function') ? window.t(key, params) : key;
     };
 
-    const VERSION = '0.1.0';                                     // 版本号，改版时只改这里
+    const VERSION = '0.1.1';                                     // 版本号，改版时只改这里
     const HOMEPAGE = 'https://github.com/Cretaceous-Park/Cretaceous';
 
     // 快捷键一览的分组顺序与显示名
@@ -434,6 +434,9 @@
         if (v1) v1.textContent = 'v' + VERSION;
         const v2 = el('about-version');
         if (v2) v2.textContent = 'v' + VERSION;
+        // 状态栏：原来是 HTML 里的硬编码，版本一升就漏，这里一并接管
+        const v3 = el('status-version');
+        if (v3) v3.textContent = 'Cretaceous v' + VERSION;
     }
 
     /* ---------- 导出 ---------- */
