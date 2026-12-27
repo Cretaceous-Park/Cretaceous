@@ -114,6 +114,18 @@
         'with-standard-io-syntax': [2]
     };
 
+    // ---------- 第三方库扩展（不属于 SLIME 的 CL 标准表） ----------
+    // CFFI 的结构体 / 枚举定义与 defstruct 同构：
+    //   (defcstruct point
+    //     (x :int)
+    //     (y :int))
+    // 不登记的话会落到引擎的 "def 前缀" 启发式、按 defun 处理，结果是
+    // 首行字段缩进 4、其余缩进 2，看起来就是错位的。Emacs 里这一条要
+    // 用户自己 (put 'defcstruct 'common-lisp-indent-function 'defstruct)，
+    // 这里内建，省掉这一步配置。
+    ['defcstruct', 'defcunion', 'defcbitfield', 'defcbytestruct', 'defcenum']
+        .forEach(function (name) { TABLE[name] = { as: 'defstruct' }; });
+
     // 解析 (as xxx) 间接引用，解析不到就保留 {as} 形式（引擎会报警告）
     function resolve(table) {
         const out = {};
