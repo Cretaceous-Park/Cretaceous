@@ -24,6 +24,7 @@ from core.file_manager import FileManager
 from core.bridge import harden_api
 from core.settings import SettingsStore, defaults
 from core.history import HistoryStore, SessionStore
+from core import clipboard as clipboard_io
 
 # PyInstaller 的 --windowed 构建下 sys.stdout / sys.stderr 是 None，
 # 任何 print 都会抛 AttributeError。这里兜住，日志静默丢弃。
@@ -509,26 +510,14 @@ class CretaceousAPI:
 
     def get_clipboard_text(self) -> dict:
         """读取系统剪贴板文本，绕过浏览器权限提示"""
-        import tkinter as tk
-        root = tk.Tk()
-        root.withdraw()
-        try:
-            text = root.clipboard_get()
-        except tk.TclError:
-            text = ""
-        root.destroy()
-        return {"success": True, "text": text}
+        # 走 core/clipboard.py 的 Win32 实现：便携版里 tkinter 被排除，
+        # 用它会在右键粘贴时抛 ModuleNotFoundError；而且每次粘贴都建一个
+        # Tk 根窗口要几百毫秒，菜单会明显顿一下。
+        return {"success": True, "text": clipboard_io.get_text()}
 
     def set_clipboard_text(self, text: str) -> dict:
         """写入文本到系统剪贴板"""
-        import tkinter as tk
-        root = tk.Tk()
-        root.withdraw()
-        root.clipboard_clear()
-        root.clipboard_append(text)
-        root.update()
-        root.destroy()
-        return {"success": True}
+        return {"success": True, "ok": clipboard_io.set_text(text)}
 
     def env_list_packages(self) -> dict:
         """获取所有包列表"""
