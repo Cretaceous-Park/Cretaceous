@@ -1,10 +1,26 @@
 /* ===== 粒子荧光主题 - CodeMirror ===== */
+
+/* --------------------------------------------------------------------------
+   编辑器色板
+   --------------------------------------------------------------------------
+   这组变量是这个主题里反复用到的基色。调色只改这里，各处规则引用变量，
+   不必再去 150 行里挨个找十六进制值。
+   （style.css 里那套 --bg-*/--text-* 是外壳界面用的绿色系，两者互不干扰。）
+   -------------------------------------------------------------------------- */
+:root {
+    --cm-bg: #0a0712;
+    --cm-fg: #e0e6ff;
+    --cm-cyan: #00ffff;
+    --cm-cyan-soft: #00e5ff;
+    --cm-purple: #bd93f9;
+}
+
 .cm-s-particle-glow.CodeMirror {
     height: 100% !important;
     width: 100%;
     box-sizing: border-box;
-    background: #0a0712;
-    color: #e0e6ff;
+    background: var(--cm-bg);
+    color: var(--cm-fg);
     font-family: var(--font-mono), serif;
     font-size: var(--editor-font-size, 14px);
     line-height: 1.6;
@@ -13,7 +29,7 @@
 
 /* 语法高亮 + 荧光效果 */
 .cm-s-particle-glow .cm-keyword {
-    color: #00e5ff;
+    color: var(--cm-cyan-soft);
     text-shadow: 0 0 8px rgba(0, 229, 255, 0.65);
 }
 
@@ -44,19 +60,19 @@
 }
 
 .cm-s-particle-glow .cm-bracket {
-    color: #00ffff;
+    color: var(--cm-cyan);
     text-shadow: 0 0 8px rgba(0, 255, 255, 0.7);
 }
 
 .cm-s-particle-glow .cm-macro {
-    color: #bd93f9;
+    color: var(--cm-purple);
     text-shadow: 0 0 7px rgba(189, 147, 249, 0.55);
 }
 
 /* 光标 */
 .cm-s-particle-glow .CodeMirror-cursor {
-    border-left: 2px solid #00ffff;
-    box-shadow: 0 0 8px #00ffff;
+    border-left: 2px solid var(--cm-cyan);
+    box-shadow: 0 0 8px var(--cm-cyan);
 }
 
 /* 选中区域 */
@@ -72,9 +88,9 @@
 
 /* 匹配括号增强 */
 .cm-s-particle-glow .CodeMirror-matchingbracket {
-    color: #00ffff !important;
-    text-shadow: 0 0 10px #00ffff;
-    border-bottom: 1px solid #00ffff;
+    color: var(--cm-cyan) !important;
+    text-shadow: 0 0 10px var(--cm-cyan);
+    border-bottom: 1px solid var(--cm-cyan);
 }
 
 .cm-s-particle-glow .CodeMirror-nonmatchingbracket {
@@ -109,19 +125,19 @@
 }
 
 .CodeMirror-hint {
-    color: #e0e6ff;
+    color: var(--cm-fg);
     padding: 4px 10px;
 }
 
 .CodeMirror-hint-active {
     background: rgba(0, 229, 255, 0.15);
-    color: #00ffff;
+    color: var(--cm-cyan);
 }
 
 /* 彩虹括号层级样式 */
 .cm-s-particle-glow .cm-rainbow-bracket-0 {
-    color: #00ffff;
-    text-shadow: 0 0 6px #00ffff;
+    color: var(--cm-cyan);
+    text-shadow: 0 0 6px var(--cm-cyan);
 }
 
 .cm-s-particle-glow .cm-rainbow-bracket-1 {
@@ -130,8 +146,8 @@
 }
 
 .cm-s-particle-glow .cm-rainbow-bracket-2 {
-    color: #bd93f9;
-    text-shadow: 0 0 6px #bd93f9;
+    color: var(--cm-purple);
+    text-shadow: 0 0 6px var(--cm-purple);
 }
 
 .cm-s-particle-glow .cm-rainbow-bracket-3 {
@@ -148,4 +164,143 @@
 .CodeMirror.cm-s-particle-glow .error-line {
     background: rgba(255, 68, 102, 0.15) !important;
     border-left: 3px solid #ff4466 !important;
+}
+
+/* ==========================================================================
+   行号栏与滚动条
+   --------------------------------------------------------------------------
+   codemirror.css 的默认值是一套浅灰（gutter #f7f7f7 / 边框 #ddd / 行号 #999），
+   在深色主题里就是一块刺眼的白底板。这里全部改回主题色。
+
+   注意 gutter 必须给 transparent 而不是复制一份 --cm-bg：编辑器右下角有
+   一层由 ::before 画的径向渐变氛围，透明才能让行号栏融入同一片底色。
+   ========================================================================== */
+
+.cm-s-particle-glow .CodeMirror-gutters {
+    background: transparent;
+    border-right: 1px solid rgba(0, 229, 255, 0.08);
+}
+
+.cm-s-particle-glow .CodeMirror-linenumber {
+    color: #3a3f5c;
+    padding: 0 8px 0 6px;
+    transition: color 0.12s linear;
+}
+
+/* 当前行的行号亮起来，光标在哪一眼能看到 */
+.cm-s-particle-glow .CodeMirror-activeline-gutter .CodeMirror-linenumber {
+    color: var(--cm-cyan-soft);
+    text-shadow: 0 0 6px rgba(0, 229, 255, 0.45);
+}
+
+/* 折叠 / 行号栏上的其它 gutter 元素也统一配色 */
+.cm-s-particle-glow .CodeMirror-gutter-elt {
+    color: #3a3f5c;
+}
+
+/* 编辑器内部滚动条：细、半透明、悬停才明显 */
+.cm-s-particle-glow .CodeMirror-vscrollbar::-webkit-scrollbar,
+.cm-s-particle-glow .CodeMirror-hscrollbar::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+.cm-s-particle-glow .CodeMirror-vscrollbar::-webkit-scrollbar-track,
+.cm-s-particle-glow .CodeMirror-hscrollbar::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.cm-s-particle-glow .CodeMirror-vscrollbar::-webkit-scrollbar-thumb,
+.cm-s-particle-glow .CodeMirror-hscrollbar::-webkit-scrollbar-thumb {
+    background: rgba(0, 229, 255, 0.16);
+    border-radius: 5px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+}
+
+.cm-s-particle-glow .CodeMirror-vscrollbar::-webkit-scrollbar-thumb:hover,
+.cm-s-particle-glow .CodeMirror-hscrollbar::-webkit-scrollbar-thumb:hover {
+    background: rgba(0, 229, 255, 0.34);
+    background-clip: padding-box;
+}
+
+.cm-s-particle-glow .CodeMirror-vscrollbar::-webkit-scrollbar-corner,
+.cm-s-particle-glow .CodeMirror-hscrollbar::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+/* ==========================================================================
+   查找 / 替换对话框（addon/dialog + addon/search）
+   --------------------------------------------------------------------------
+   dialog.css 的默认外观是白底黑字、直角、系统字体。它挂在编辑器 wrapper 里，
+   所以能用 .cm-s-particle-glow 前缀整体盖掉。
+
+   文字本身不在这里翻译 —— search.js 用 cm.phrase() 取词，译文在 app.js 建
+   编辑器时通过 phrases 选项传进去。
+   ========================================================================== */
+
+.cm-s-particle-glow .CodeMirror-dialog {
+    background: #0d0818;
+    color: var(--cm-fg);
+    border-color: rgba(0, 229, 255, 0.18);
+    font-family: var(--font-mono), serif;
+    font-size: 12px;
+    padding: 6px 10px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+}
+
+.cm-s-particle-glow .CodeMirror-dialog-top {
+    border-bottom: 1px solid rgba(0, 229, 255, 0.18);
+}
+
+.cm-s-particle-glow .CodeMirror-dialog-bottom {
+    border-top: 1px solid rgba(0, 229, 255, 0.18);
+}
+
+.cm-s-particle-glow .CodeMirror-search-label {
+    color: #8be9fd;
+}
+
+.cm-s-particle-glow .CodeMirror-search-hint,
+.cm-s-particle-glow .CodeMirror-dialog span[style] {
+    color: #5a6280 !important;
+}
+
+.cm-s-particle-glow .CodeMirror-dialog input.CodeMirror-search-field {
+    background: var(--cm-bg);
+    border: 1px solid #4a3a7a;
+    color: var(--cm-fg);
+    font-family: inherit;
+    font-size: 12px;
+    padding: 2px 6px;
+    outline: none;
+}
+
+.cm-s-particle-glow .CodeMirror-dialog input.CodeMirror-search-field:focus {
+    border-color: var(--cm-cyan-soft);
+    box-shadow: 0 0 6px rgba(0, 229, 255, 0.35);
+}
+
+.cm-s-particle-glow .CodeMirror-dialog button {
+    background: #1a1230;
+    border: 1px solid #4a3a7a;
+    border-radius: 2px;
+    color: var(--cm-fg);
+    font-family: inherit;
+    font-size: 12px;
+    padding: 2px 10px;
+    cursor: pointer;
+}
+
+.cm-s-particle-glow .CodeMirror-dialog button:hover,
+.cm-s-particle-glow .CodeMirror-dialog button:focus {
+    background: rgba(0, 229, 255, 0.15);
+    border-color: var(--cm-cyan-soft);
+}
+
+/* 命中的搜索词：默认是 #ffa 浅黄块，在深色主题里太炸眼 */
+.cm-s-particle-glow .cm-searching {
+    background: rgba(255, 184, 108, 0.28) !important;
+    border-radius: 2px;
+    box-shadow: inset 0 0 0 1px rgba(255, 184, 108, 0.55);
 }

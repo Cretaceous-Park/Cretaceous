@@ -216,8 +216,9 @@ function renderDriveTree(drives) {
 }
 
 // 载入目录
+// 返回 Promise：载入完成（无论成功失败）后 resolve，供"定位到文件"等流程串接
 function loadDirectory(dirPath = null) {
-    window.pywebview.api.list_directory(dirPath).then(res => {
+    return window.pywebview.api.list_directory(dirPath).then(res => {
         if (!res.success) {
             setFilePathDisplay(res.message || tr('status.loadFailedBare'));
             renderFileTree([]);
@@ -270,6 +271,50 @@ function shortPathForDisplay(path, el) {
 function setFilePathDisplay(text) {
     filePathDisplay.textContent = shortPathForDisplay(text, filePathDisplay);
     filePathDisplay.title = text || '';
+}
+
+/* ==========================================================================
+ * 在文件浏览器中定位文件
+ * --------------------------------------------------------------------------
+ * 文件树是单层导航（点目录就整片替换），所以"定位"= 切到文件所在目录 + 把
+ * 那一行高亮一下，不需要逐级展开的逻辑。
+ * ========================================================================== */
+
+// 折叠状态下的定位等于白做，先展开左栏
+function ensureLeftSidebarVisible() {
+    if (!leftSidebar) return;
+    if (leftSidebar.classList.contains('collapsed')) {
+        leftSidebar.classList.remove('collapsed');
+        if (toggleLeftBtn) toggleLeftBtn.classList.add('active');
+    }
+}
+
+// 高亮目录列表里的某一行，两秒后淡掉
+function highlightFileNode(filePath) {
+    const nodes = fileTreeEl.querySelectorAll('.file-node');
+    let target = null;
+    for (let i = 0; i < nodes.length; i++) {
+        if (nodes[i].dataset.path === filePath) { target = nodes[i]; break; }
+    }
+    if (!target) return;
+
+    target.classList.add('file-node-revealed');
+    if (target.scrollIntoView) target.scrollIntoView({ block: 'nearest' });
+    setTimeout(function () {
+        target.classList.remove('file-node-revealed');
+    }, 1800);
+}
+
+// 在文件浏览器里显示某个文件
+function revealInTree(filePath) {
+    if (!filePath) return;
+    const parent = getParentDir(filePath);
+    if (!parent) return;
+
+    ensureLeftSidebarVisible();
+    loadDirectory(parent).then(function () {
+        highlightFileNode(filePath);
+    }).catch(function () { /* 列目录失败时浏览器已经把错误写到路径条上了 */ });
 }
 
 // 更新工作区显示条

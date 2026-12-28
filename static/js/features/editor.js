@@ -96,11 +96,16 @@ function applyEditorProfile() {
 }
 
 /* 代码补全 */
+
+// 重建补全缓存：
+//   1) 扁平名字列表（普通补全用）
+//   2) 包名快照（pkg: / pkg:: 限定补全用）
+// 数据全部来自 packageSymbolCache，不依赖环境栏里有没有展开过某个包。
 function rebuildAutoCompleteCache() {
     const seen = new Set();
     autoCompleteSymbols = [];
 
-    // 1. 加入所有已勾选包的符号（从内存缓存读取，不依赖DOM展开）
+    // 1. 所有已勾选包的符号（从内存缓存读取，不依赖DOM展开）
     const missing = [];
     selectedPackages.forEach(pkg => {
         const symbols = packageSymbolCache[pkg];
@@ -120,20 +125,72 @@ function rebuildAutoCompleteCache() {
         });
     });
 
-    // 2. 加入所有包名（用于包名补全）
-    document.querySelectorAll('.env-package-name').forEach(el => {
-        const name = el.textContent.trim();
-        if (!name) return;
-        const key = name.toLowerCase();
-        if (!seen.has(key)) {
-            seen.add(key);
-            autoCompleteSymbols.push(name);
-        }
-    });
+    // 2. 包名快照：取完整列表，不受筛选框当前内容影响，
+    //    否则 pkg: 补全能不能用会跟"筛选框里打了什么"挂钩。
+    packageNames = (allPackages || [])
+        .map(p => (p && p.name) ? p.name : p)
+        .filter(Boolean);
 
     // 3. 勾选过但还没有符号缓存的包：交给串行队列去拉，到货后会自动重建。
     //    必须排队：后端同步查询通道不能并发，一次只能有一个请求在路上。
     requestPackageSymbols(missing);
+}
+
+/* ---------- 补全前缀解析 ---------- */
+
+// Lisp 标识符里会出现的字符（冒号也在内，解析时再拆成包限定与 keyword）
+const LISP_SYMBOL_CHAR = /[a-zA-Z0-9\-+*=<>?/:%&$#]/;
+
+// 光标前的原文 → { mode, pkg, internal, symPrefix, fromOffset }
+//   'foo'      plain     普通符号
+//   ':foo'     keyword   keyword 包
+//   'pkg:foo'  packaged  外部符号（只看导出的）
+//   'pkg::foo' packaged  连内部符号一起给
+function parseCompletionPrefix(raw) {
+    const m = /^([^:]*)(::?)(.*)$/.exec(raw);
+    if (m) {
+        if (m[1] === '') {
+            return {
+                mode: 'keyword',
+                pkg: 'KEYWORD',
+                internal: false,
+                symPrefix: m[3],
+                fromOffset: m[2].length
+            };
+        }
+        return {
+            mode: 'packaged',
+            pkg: m[1],
+            internal: m[2].length === 2,
+            symPrefix: m[3],
+            fromOffset: m[1].length + m[2].length
+        };
+    }
+    return { mode: 'plain', pkg: null, internal: false, symPrefix: raw, fromOffset: 0 };
+}
+
+// 候选名跟着前缀的大小写风格走（后端符号名一律是大写字面量）
+function matchCaseStyle(name, prefix) {
+    if (!prefix) return name;
+    if (/^[a-z0-9\-+*=<>?/:%&$#]+$/.test(prefix)) return name.toLowerCase();
+    if (/^[A-Z0-9\-+*=<>?/:%&$#]+$/.test(prefix)) return name.toUpperCase();
+    return name;
+}
+
+// 从 name 列表里取候选：按名字前缀过滤 + 去重 + 截断
+function pickCandidates(names, prefixLower, limit) {
+    const seen = new Set();
+    const out = [];
+    for (let i = 0; i < names.length; i++) {
+        const n = names[i];
+        if (!n || !n.toLowerCase().startsWith(prefixLower)) continue;
+        const k = n.toLowerCase();
+        if (seen.has(k)) continue;
+        seen.add(k);
+        out.push(n);
+        if (out.length >= limit) break;
+    }
+    return out;
 }
 
 function lispAutoComplete(cm) {
@@ -143,38 +200,68 @@ function lispAutoComplete(cm) {
 
     // 向前匹配标识符
     let start = ch;
-    while (start > 0 && /[a-zA-Z0-9\-+*=<>?/:%&$#]/.test(line.charAt(start - 1))) {
+    while (start > 0 && LISP_SYMBOL_CHAR.test(line.charAt(start - 1))) {
         start--;
     }
-    const prefix = line.slice(start, ch);
-    if (prefix.length < 1) return null;
+    const raw = line.slice(start, ch);
+    if (!raw) return null;
 
-    // 判断前缀的大小写模式
-    const isAllLower = /^[a-z0-9\-+*=<>?/:%&$#]+$/.test(prefix);
-    const isAllUpper = /^[A-Z0-9\-+*=<>?/:%&$#]+$/.test(prefix);
+    const parsed = parseCompletionPrefix(raw);
+    const prefixLower = parsed.symPrefix.toLowerCase();
+    let names = [];
 
-    // 过滤匹配（不区分大小写）
-    const prefixLower = prefix.toLowerCase();
-    const matches = autoCompleteSymbols.filter(s =>
-        s.toLowerCase().startsWith(prefixLower)
-    ).slice(0, 20);
+    if (parsed.mode === 'plain') {
+        // 什么都没打不弹（否则整份符号表糊在脸上）
+        if (prefixLower.length < 1) return null;
+        names = pickCandidates(autoCompleteSymbols, prefixLower, 20);
 
-    if (matches.length === 0) return null;
-
-    // 根据前缀模式转换补全文本的大小写
-    const list = matches.map(text => {
-        let result = text;
-        if (isAllLower) {
-            result = text.toLowerCase();
-        } else if (isAllUpper) {
-            result = text.toUpperCase();
+    } else if (parsed.mode === 'keyword') {
+        // :keyword —— KEYWORD 包在环境刷新时已经后台拉好
+        const syms = packageSymbolCache[parsed.pkg];
+        if (!syms) {
+            requestPackageSymbols([parsed.pkg]);
+            return null;
         }
-        return { text: result };
-    });
+        names = pickCandidates(
+            syms.map(s => (s && s.name) ? s.name : s).filter(Boolean),
+            prefixLower, 40
+        );
+
+    } else {
+        // pkg:sym / pkg::sym —— 包名按大小写不敏感匹配
+        const pkg = packageNames.find(n => String(n).toLowerCase() === parsed.pkg.toLowerCase());
+        if (!pkg) return null;
+
+        const syms = packageSymbolCache[pkg];
+        if (!syms) {
+            requestPackageSymbols([pkg]);
+            return null;
+        }
+        // pkg:sym 只给导出的符号；用 pkg::sym 才连内部符号一起列
+        const visible = syms.filter(s => parsed.internal
+            || s.exported === 'true' || s.exported === true);
+        names = pickCandidates(
+            visible.map(s => (s && s.name) ? s.name : s).filter(Boolean),
+            prefixLower, 40
+        );
+    }
+
+    if (names.length === 0) return null;
+
+    const list = names.map(text => ({
+        // 真正插进文档的文本：只替换冒号后面那一段
+        text: matchCaseStyle(text, parsed.symPrefix),
+        // 列表里展示的文本：带上包来源，方便看出是哪个包的符号
+        displayText: parsed.mode === 'plain'
+            ? text
+            : (parsed.mode === 'keyword'
+                ? ':' + text.toLowerCase()
+                : parsed.pkg + (parsed.internal ? '::' : ':') + text.toLowerCase())
+    }));
 
     return {
         list: list,
-        from: CodeMirror.Pos(cursor.line, start),
+        from: CodeMirror.Pos(cursor.line, start + parsed.fromOffset),
         to: CodeMirror.Pos(cursor.line, ch)
     };
 }

@@ -410,6 +410,15 @@ window.addEventListener('pywebviewready', async function () {
     };
     document.getElementById('file-refresh-btn').onclick = () => loadDirectory(currentDir);
 
+    // 回到工作区根：在深层目录里翻久了总得有个一键回去的地方
+    const fileRootBtn = document.getElementById('file-root-btn');
+    if (fileRootBtn) {
+        fileRootBtn.onclick = () => {
+            if (workspacePath) loadDirectory(workspacePath);
+            else loadDirectory(null);
+        };
+    }
+
     document.getElementById('new-file-btn').onclick = createFile;
     document.getElementById('new-folder-btn').onclick = createFolder;
 
@@ -521,7 +530,7 @@ window.addEventListener('pywebviewready', async function () {
 
     codeEditor = CodeMirror.fromTextArea(editorEl, {
         theme: 'particle-glow',
-        lineNumbers: SET ? SET.get('editor.lineNumbers', false) : false,
+        lineNumbers: SET ? SET.get('editor.lineNumbers', true) : true,
         lineWrapping: SET ? SET.get('editor.wordWrap', true) : true,
         matchBrackets: false,
         // 只配对 Lisp 真正成对的符号：圆括号和双引号。
@@ -541,6 +550,15 @@ window.addEventListener('pywebviewready', async function () {
 
     // 括号配对高亮：自实现，替代官方 matchbrackets（见 js/editor/brackets.js）
     if (window.CretaceousBrackets) window.CretaceousBrackets.attach(codeEditor);
+
+    // 查找/替换对话框的文案（search addon 用 cm.phrase() 取词，这里给译文）
+    applyEditorPhrases();
+    if (window.Cretaceous && window.Cretaceous.i18n && window.Cretaceous.i18n.onChange) {
+        window.Cretaceous.i18n.onChange(function () {
+            applyEditorPhrases();
+            syncStatusBar();
+        });
+    }
 
     // 启动后没有打开任何文件 → 显示欢迎页
     if (window.Cretaceous && window.Cretaceous.Pages) window.Cretaceous.Pages.syncWelcome();
@@ -578,6 +596,11 @@ window.addEventListener('pywebviewready', async function () {
         }
     });
 
+    // 光标移动 / 选区变化 → 状态栏的行列与字符数
+    codeEditor.on('cursorActivity', () => {
+        syncStatusBar();
+    });
+
     // 编辑器右键菜单
     codeEditor.on('contextmenu', (cm, e) => {
         const hasSelection = codeEditor.somethingSelected();
@@ -608,7 +631,15 @@ window.addEventListener('pywebviewready', async function () {
             { divider: true },
             { label: tr('cmd.edit.selectAll'), action: () => codeEditor.execCommand('selectAll') },
             { divider: true },
+            { label: tr('cmd.edit.find'), action: () => codeEditor.execCommand('findPersistent') },
+            { label: tr('cmd.edit.replace'), action: () => codeEditor.execCommand('replace') },
+            { divider: true },
             { label: tr('cmd.edit.format'), action: formatCurrentCode },
+            {
+                label: tr('ctx.revealInTree'),
+                disabled: !activeTab || !activeTab.path,
+                action: () => { if (activeTab && activeTab.path) revealInTree(activeTab.path); }
+            },
             { divider: true },
             {
                 label: tr('ctx.loadAsdActive'),
@@ -634,16 +665,11 @@ window.addEventListener('pywebviewready', async function () {
     });
 
     // ===== 按键绑定：补全 + 缩进 + 回车自动缩进 =====
+    // 具体逻辑在 app-utils.js 的 handleTabKey / handleEnterKey 里，
+    // 这样脱离整个界面也能单独验证。
     codeEditor.setOption('extraKeys', {
         Tab: function (cm) {
-            // 先尝试接受补全：有激活提示则选中，无提示则值不变
-            const before = cm.getValue();
-            cm.execCommand('acceptHint');
-            if (cm.getValue() !== before) {
-                return true;
-            }
-            // 无补全时：增加缩进，阻止焦点跳出编辑器
-            cm.execCommand('indentMore');
+            handleTabKey(cm);
             return true;
         },
         'Shift-Tab': function (cm) {
@@ -651,19 +677,7 @@ window.addEventListener('pywebviewready', async function () {
             return true;
         },
         Enter: function (cm) {
-            // 先尝试接受补全
-            const beforeValue = cm.getValue();
-            cm.execCommand('acceptHint');
-            if (cm.getValue() !== beforeValue) {
-                return true;
-            }
-
-            // 无补全时：回车自动缩进，具体算法交给语言插件
-            const mod = getActiveEditorModule();
-            const indent = (mod && mod.indentAfterNewline)
-                ? mod.indentAfterNewline(cm, getCurrentFormatRule())
-                : 0;
-            cm.replaceSelection('\n' + ' '.repeat(Math.max(0, indent)));
+            handleEnterKey(cm);
             return true;
         }
     });
@@ -678,7 +692,8 @@ window.addEventListener('pywebviewready', async function () {
             if (autoCompleteSymbols.length === 0) {
                 rebuildAutoCompleteCache();
             }
-            if (autoCompleteSymbols.length === 0) return;
+            // 这里不能因为"扁平列表为空"就提前返回：:keyword 和 pkg:sym 查的是
+            // packageSymbolCache，跟勾选了哪些包无关（一个包都没勾也应该能用）。
             CodeMirror.showHint(cm, lispAutoComplete, {
                 completeSingle: false,
                 alignWithWord: true,
@@ -790,6 +805,14 @@ window.addEventListener('pywebviewready', async function () {
                 run: function () { if (activeTab) closeTab(activeTab); }
             },
             { id: 'file.setWorkspace', label: 'Set as Workspace', run: setWorkspaceFromActiveFile },
+            {
+                id: 'file.revealInTree', label: 'Reveal in File Explorer',
+                when: function () { return !!(activeTab && activeTab.path); },
+                run: function () {
+                    if (activeTab && activeTab.path) revealInTree(activeTab.path);
+                    else setStatus(tr('status.noFileSaved'), true);
+                }
+            },
             { id: 'file.exit', label: 'Exit', run: function () { window.close(); } },
             { id: 'settings.open', label: 'Settings', keys: 'Ctrl+,', run: function () { SET.openDialog(); } },
 
@@ -819,6 +842,33 @@ window.addEventListener('pywebviewready', async function () {
                 }
             },
             { id: 'edit.format', label: 'Format Code', keys: 'Ctrl+Alt+L', run: formatCurrentCode },
+            {
+                id: 'edit.find', label: 'Find', keys: 'Ctrl+F', scope: 'editor',
+                run: function () { if (codeEditor) codeEditor.execCommand('findPersistent'); }
+            },
+            {
+                id: 'edit.replace', label: 'Replace', keys: 'Ctrl+H', scope: 'editor',
+                run: function () { if (codeEditor) codeEditor.execCommand('replace'); }
+            },
+            {
+                id: 'edit.findNext', label: 'Find Next', keys: 'F3', scope: 'editor',
+                run: function () {
+                    if (!codeEditor) return;
+                    const st = codeEditor.state.search;
+                    // 已经搜过一轮就静默找下一个，没搜过才弹框
+                    if (st && st.query) codeEditor.execCommand('findNext');
+                    else codeEditor.execCommand('findPersistent');
+                }
+            },
+            {
+                id: 'edit.findPrev', label: 'Find Previous', keys: 'Shift+F3', scope: 'editor',
+                run: function () {
+                    if (!codeEditor) return;
+                    const st = codeEditor.state.search;
+                    if (st && st.query) codeEditor.execCommand('findPrev');
+                    else codeEditor.execCommand('findPersistent');
+                }
+            },
 
             /* ---- 视图 ---- */
             { id: 'view.leftSidebar', label: 'Toggle Left Sidebar', keys: 'Ctrl+B', run: function () { toggleLeftBtn.click(); } },
@@ -854,3 +904,28 @@ window.addEventListener('pywebviewready', async function () {
     })();
 
 });
+
+/* ==========================================================================
+ * 查找 / 替换对话框文案
+ * --------------------------------------------------------------------------
+ * addon/search/search.js 里所有界面文字都走 cm.phrase(key)，键是英文原文。
+ * CodeMirror 的 phrases 选项做的正是这张映射表，所以这里把英文原文按当前
+ * 语言换成译文——不需要改 addon 源码，也不会在中文界面里夹英文。
+ * ========================================================================== */
+function applyEditorPhrases() {
+    if (!codeEditor) return;
+    codeEditor.setOption('phrases', {
+        "Search:": tr('find.search'),
+        "Search for:": tr('find.searchFor'),
+        "(Use /re/ syntax for regexp search)": tr('find.regexpHint'),
+        "With:": tr('find.with'),
+        "Replace?": tr('find.replaceConfirm'),
+        "Yes": tr('find.yes'),
+        "No": tr('find.no'),
+        "All": tr('find.all'),
+        "Stop": tr('find.stop'),
+        "Replace:": tr('find.replace'),
+        "Replace all:": tr('find.replaceAll'),
+        "Replace with:": tr('find.replaceWith')
+    });
+}

@@ -12,12 +12,16 @@
     <!-- CodeMirror 5 -->
     <link rel="stylesheet" href="lib/codemirror/codemirror.css">
     <link rel="stylesheet" href="lib/codemirror/addon/hint/show-hint.css">
+    <link rel="stylesheet" href="lib/codemirror/addon/dialog/dialog.css">
     <link rel="stylesheet" href="css/editor-theme.css">
     <script src="lib/codemirror/codemirror.js"></script>
     <script src="lib/codemirror/mode/commonlisp/commonlisp.js"></script>
     <script src="lib/codemirror/addon/edit/matchbrackets.js"></script>
     <script src="lib/codemirror/addon/edit/closebrackets.js"></script>
     <script src="lib/codemirror/addon/hint/show-hint.js"></script>
+    <script src="lib/codemirror/addon/dialog/dialog.js"></script>
+    <script src="lib/codemirror/addon/search/searchcursor.js"></script>
+    <script src="lib/codemirror/addon/search/search.js"></script>
 </head>
 
 <body>
@@ -39,6 +43,8 @@
                 <div class="dropdown-divider"></div>
                 <div class="dropdown-item" data-cmd="file.closeTab">Close Tab</div>
                 <div class="dropdown-divider"></div>
+                <div class="dropdown-item" data-cmd="file.revealInTree">Reveal in File Explorer</div>
+                <div class="dropdown-divider"></div>
                 <div class="dropdown-item" data-cmd="file.setWorkspace">Set as Workspace</div>
                 <div class="dropdown-item" data-cmd="file.exit">Exit</div>
                 <div class="dropdown-divider"></div>
@@ -56,6 +62,12 @@
                 <div class="dropdown-item" data-cmd="edit.paste">Paste</div>
                 <div class="dropdown-divider"></div>
                 <div class="dropdown-item" data-cmd="edit.selectAll">Select All</div>
+                <div class="dropdown-divider"></div>
+                <div class="dropdown-item" data-cmd="edit.find">Find...</div>
+                <div class="dropdown-item" data-cmd="edit.replace">Replace...</div>
+                <div class="dropdown-item" data-cmd="edit.findNext">Find Next</div>
+                <div class="dropdown-item" data-cmd="edit.findPrev">Find Previous</div>
+                <div class="dropdown-divider"></div>
                 <div class="dropdown-item" data-cmd="edit.gotoLine">Go to Line...</div>
                 <div class="dropdown-divider"></div>
                 <div class="dropdown-item" data-cmd="edit.format">Format Code</div>
@@ -132,6 +144,8 @@
                 <div class="file-browser-toolbar">
                     <button class="tool-btn" id="file-up-btn" title="Parent directory"
                         data-i18n-title="sidebar.parentDir">↑</button>
+                    <button class="tool-btn" id="file-root-btn" title="Workspace root"
+                        data-i18n-title="sidebar.toRoot">⌂</button>
                     <button class="tool-btn" id="file-refresh-btn" title="Refresh"
                         data-i18n-title="common.refresh">⟳</button>
                     <div class="file-path-display" id="file-path-display">workspace root</div>
@@ -283,7 +297,10 @@
     <!-- 底部状态栏 -->
     <div class="status-bar">
         <span id="status-text">No active REPL session.</span>
-        <span id="status-version" style="margin-left: auto;">Cretaceous v0.1.2</span>
+        <span id="status-lang" class="status-seg" hidden></span>
+        <span id="status-pos" class="status-seg" hidden></span>
+        <span id="status-sel" class="status-seg" hidden></span>
+        <span id="status-version" class="status-seg" style="margin-left: auto;">Cretaceous v0.1.2</span>
     </div>
 
     <!-- 新建文件/文件夹 内联弹窗 -->

@@ -519,6 +519,16 @@ class CretaceousAPI:
         """写入文本到系统剪贴板"""
         return {"success": True, "ok": clipboard_io.set_text(text)}
 
+    def set_window_title(self, title: str) -> dict:
+        """前端调用：把窗口标题改成当前文件（pywebview 不会自己跟随页面标题）"""
+        if not self._window:
+            return {"success": False, "message": "window not ready"}
+        try:
+            self._window.title = str(title or "Cretaceous IDE")
+            return {"success": True}
+        except Exception as e:
+            return {"success": False, "message": str(e)}
+
     def env_list_packages(self) -> dict:
         """获取所有包列表"""
         session = self._get_active_session()

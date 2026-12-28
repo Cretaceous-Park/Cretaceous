@@ -22,6 +22,7 @@ window.Cretaceous.Lang['zh-CN'] = {
     "cmd.file.saveAs": "另存为…",
     "cmd.file.closeTab": "关闭标签页",
     "cmd.file.setWorkspace": "设为工作区",
+    "cmd.file.revealInTree": "在文件浏览器中显示",
     "cmd.file.exit": "退出",
     "cmd.settings.open": "设置…",
 
@@ -31,6 +32,10 @@ window.Cretaceous.Lang['zh-CN'] = {
     "cmd.edit.copy": "复制",
     "cmd.edit.paste": "粘贴",
     "cmd.edit.selectAll": "全选",
+    "cmd.edit.find": "查找…",
+    "cmd.edit.replace": "替换…",
+    "cmd.edit.findNext": "查找下一个",
+    "cmd.edit.findPrev": "查找上一个",
     "cmd.edit.gotoLine": "跳转到行…",
     "cmd.edit.format": "格式化代码",
 
@@ -97,6 +102,7 @@ window.Cretaceous.Lang['zh-CN'] = {
     "sidebar.notSet": "未设置",
     "sidebar.root": "工作区根目录",
     "sidebar.parentDir": "上级目录",
+    "sidebar.toRoot": "回到工作区根目录",
     "sidebar.refresh": "刷新",
     "sidebar.myComputer": "我的电脑",
 
@@ -232,8 +238,23 @@ window.Cretaceous.Lang['zh-CN'] = {
     "ctx.pkgRemove": "移出自动补全",
     "ctx.pkgAddAll": "全部加入自动补全",
     "ctx.pkgRemoveAll": "全部移出自动补全",
+    "ctx.revealInTree": "在文件浏览器中显示",
     "ctx.pkgIncluded": "已加入自动补全 —— 点击移出",
     "ctx.pkgExcluded": "未加入自动补全 —— 点击加入",
+
+    /* ---------- 查找 / 替换 ---------- */
+    "find.search": "查找：",
+    "find.searchFor": "查找内容：",
+    "find.regexpHint": "（/re/ 为正则语法）",
+    "find.with": "替换为：",
+    "find.replaceConfirm": "替换这次？",
+    "find.yes": "是",
+    "find.no": "否",
+    "find.all": "全部",
+    "find.stop": "停止",
+    "find.replace": "替换：",
+    "find.replaceAll": "全部替换：",
+    "find.replaceWith": "替换内容：",
 
     /* ---------- 确认对话框 ---------- */
     "confirm.deleteFile": "删除文件\"{name}\"？",
@@ -329,5 +350,11 @@ window.Cretaceous.Lang['zh-CN'] = {
     "fileSelect.titleAsd": "加载 ASD 文件",
 
     /* ---------- 会话恢复提示 ---------- */
-    "status.restored": "已从上次会话恢复 {count} 个标签"
+    "status.restored": "已从上次会话恢复 {count} 个标签",
+
+    /* ---------- 状态栏：光标 / 选区 / 语言 ---------- */
+    "status.lineCol": "行 {line}，列 {col}",
+    "status.selChars": "已选 {count} 字符",
+    "lang.plain": "纯文本",
+    "lang.common_lisp": "Common Lisp"
 };

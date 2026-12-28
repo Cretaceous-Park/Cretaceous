@@ -35,6 +35,9 @@ function renderTabs() {
 
     // 标签状态变了就排队落盘（1.2s 去抖；启动恢复完成前 touch 无效）
     if (window.Cretaceous && window.Cretaceous.Session) window.Cretaceous.Session.touch();
+
+    // 标题跟着标签走（未保存带 *）
+    syncWindowTitle();
 }
 
 // 切换标签：先把草稿存回当前标签
@@ -62,6 +65,9 @@ function switchTab(tab) {
 
     // 恢复这个标签自己的错误高亮
     restoreErrorLineForTab(activeTab);
+
+    // 光标位置/语言/选区跟着换标签重算
+    syncStatusBar();
 }
 
 // 打开文件到标签（已打开则直接切换）
@@ -118,6 +124,9 @@ function doCloseTab(tab) {
     }
 
     renderTabs();
+
+    // 关掉标签后也要刷新状态栏（可能换成了空白缓冲区）
+    syncStatusBar();
 }
 
 // 生成不重复的临时缓冲区名称，规则：untitled → untitled (1) → untitled (2)
@@ -150,4 +159,66 @@ function closeConfirmModal() {
     document.getElementById('confirm-modal').classList.remove('show');
     confirmCallback = null;
 }
+
+/* ==========================================================================
+ * 窗口标题 & 状态栏
+ * ========================================================================== */
+
+let lastWindowTitle = '';
+
+// 窗口标题：`文件名[*] — Cretaceous`。
+// pywebview 的窗口标题不跟 <title> 走，得通过桥接层显式设置；每次按键都会
+// 触发 renderTabs，所以这里缓存上一次的值，没变就不发 IPC。
+function syncWindowTitle() {
+    const name = activeTab ? activeTab.name : null;
+    const title = name
+        ? name + (activeTab.dirty ? '*' : '') + ' — Cretaceous'
+        : 'Cretaceous IDE';
+    if (title === lastWindowTitle) return;
+    lastWindowTitle = title;
+    const api = window.pywebview && window.pywebview.api;
+    if (api && api.set_window_title) {
+        api.set_window_title(title).catch(function () { /* 窗口还没建好时忽略 */ });
+    }
+}
+
+// 语言标识 → 显示名（没有译文就原样显示）
+function langLabel(lang) {
+    if (!lang) return tr('lang.plain');
+    const key = 'lang.' + lang;
+    const text = tr(key);
+    return (text && text !== key) ? text : lang;
+}
+
+// 状态栏右侧：语言 / 光标行列 / 选区字符数
+function syncStatusBar() {
+    const langEl = document.getElementById('status-lang');
+    const posEl = document.getElementById('status-pos');
+    const selEl = document.getElementById('status-sel');
+    if (!langEl || !posEl || !selEl) return;
+
+    const lang = (activeTab && activeTab.language) || null;
+    langEl.textContent = langLabel(lang);
+    langEl.hidden = false;
+
+    if (!codeEditor) {
+        posEl.hidden = true;
+        selEl.hidden = true;
+        return;
+    }
+
+    const cur = codeEditor.getCursor();
+    posEl.textContent = tr('status.lineCol', { line: cur.line + 1, col: cur.ch + 1 });
+    posEl.hidden = false;
+
+    // 选区字符数：没选中就整段隐藏，免得状态栏一直挂个 0
+    const selected = codeEditor.somethingSelected() ? codeEditor.getSelection().length : 0;
+    if (selected > 0) {
+        selEl.textContent = tr('status.selChars', { count: selected });
+        selEl.hidden = false;
+    } else {
+        selEl.hidden = true;
+    }
+}
+
 

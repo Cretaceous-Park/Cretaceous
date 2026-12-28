@@ -1503,3 +1503,67 @@ body::after {
     background: var(--bg-primary);
     color: var(--text-primary);
 }
+
+/* ==========================================================================
+   滚动条（界面其余部分：文件树、环境面板、REPL 输出、ASDF、弹窗）
+   --------------------------------------------------------------------------
+   WebView2 是 Chromium，::-webkit-scrollbar 可用。默认滚动条在深色底上是一条
+   亮灰的粗条，和整套界面不搭；这里统一成窄条 + 半透明绿。
+
+   编辑器内部的滚动条在 editor-theme.css 里单独用青色，两处不冲突。
+   ========================================================================== */
+
+::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: rgba(51, 255, 102, 0.16);
+    border-radius: 5px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(51, 255, 102, 0.32);
+    background-clip: padding-box;
+}
+
+::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+/* ==========================================================================
+   状态栏右侧信息段（语言 / 光标位置 / 选区）
+   ========================================================================== */
+
+.status-seg {
+    color: var(--text-muted);
+    white-space: nowrap;
+    padding-left: 12px;
+    border-left: 1px solid var(--border-color);
+    font-variant-numeric: tabular-nums;
+}
+
+/* hidden 属性在 flex 子项上会被其它 display 规则盖掉，这里显式收口 */
+.status-seg[hidden] {
+    display: none;
+}
+
+.status-seg.is-accent {
+    color: var(--text-dim);
+}
+
+/* ==========================================================================
+   文件浏览器：被"在文件浏览器中显示"定位到的文件
+   ========================================================================== */
+
+.file-node.file-node-revealed {
+    background: rgba(51, 255, 102, 0.14);
+    box-shadow: inset 2px 0 0 var(--text-dim);
+}

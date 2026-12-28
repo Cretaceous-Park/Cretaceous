@@ -14,6 +14,10 @@ static/lib/codemirror/mode/commonlisp/commonlisp.js
 static/lib/codemirror/addon/edit/matchbrackets.js
 static/lib/codemirror/addon/hint/show-hint.js
 static/lib/codemirror/addon/hint/show-hint.css
+static/lib/codemirror/addon/dialog/dialog.js
+static/lib/codemirror/addon/dialog/dialog.css
+static/lib/codemirror/addon/search/search.js
+static/lib/codemirror/addon/search/searchcursor.js
 ```
 
 ## SLIME

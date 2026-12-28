@@ -91,7 +91,8 @@ let codeEditor = null; // CodeMirror 实例
 
 let envRefreshTimer = null; // 环境浏览器刷新防抖定时器
 
-let autoCompleteSymbols = []; // 代码补全符号缓存
+let autoCompleteSymbols = []; // 代码补全符号缓存（扁平名字列表）
+let packageNames = [];       // 包名快照，供 pkg: / pkg:: 限定补全用
 let hintTimer = null; // 补全防抖定时器
 let errorLineMarkers = []; // 错误行标记
 let suppressDirtyMark = false; // 载入标签内容期间抑制标脏，避免"一打开就变成未保存"

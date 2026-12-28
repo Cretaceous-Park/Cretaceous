@@ -94,6 +94,36 @@
         return col === null ? 0 : Math.max(0, col);
     }
 
+    // ===== TAB：把当前行的缩进重排到引擎认为的列（Emacs 里 TAB 的行为） =====
+    // 只替换行首那段空白，光标在行内其它位置时不会被打乱。
+    // 返回 false 表示"这行没什么可对齐的"，交给调用方做普通的加缩进。
+    function indentLine(cm, rule) {
+        const Ind = global.CretaceousIndent;
+        if (!Ind) return false;
+
+        const cur = cm.getCursor();
+        const text = cm.getLine(cur.line);
+        if (text === null || text === undefined) return false;
+        // 空行没有结构可依，交给 indentMore，保留"按 Tab 往前进"的手感
+        if (text.trim() === '') return false;
+
+        const pos = cm.indexFromPos({ line: cur.line, ch: 0 });
+        const col = Ind.indentColumn(cm.getValue(), pos, engineOptions(rule));
+        if (col === null || col < 0) return false;
+
+        const oldIndent = (text.match(/^\s*/) || [''])[0];
+        const nextIndent = ' '.repeat(Math.max(0, col));
+        // 已经对齐：吃掉这次 Tab，不做任何改动（否则会越按越深）
+        if (nextIndent === oldIndent) return true;
+
+        cm.replaceRange(
+            nextIndent,
+            CodeMirror.Pos(cur.line, 0),
+            CodeMirror.Pos(cur.line, oldIndent.length)
+        );
+        return true;
+    }
+
     // yaml 里的 formatting 规则 → 缩进引擎选项（只映射一一对应的项；
     // default_indent / call_arg_indent / align_close_paren 在新引擎里没有对应概念）
     function engineOptions(rule) {
@@ -105,6 +135,7 @@
     global.EditorRegistry.register('commonlisp', {
         createMode: createMode,
         format: format,
-        indentAfterNewline: indentAfterNewline
+        indentAfterNewline: indentAfterNewline,
+        indentLine: indentLine
     });
 })(window);

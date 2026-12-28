@@ -13,6 +13,9 @@ function loadEnvPackages() {
         renderEnvPackages(res.packages);
         // 包列表刷新了，已勾选包的符号可能增减，顺手重新同步一遍
         refreshSelectedPackageSymbols();
+        // KEYWORD 不在"可勾选补全"的语义里，但 :keyword 这种写法天天用，
+        // 静默拉一份放着（有缓存/失败记录就直接跳过）
+        requestPackageSymbols(['KEYWORD']);
     });
 }
 

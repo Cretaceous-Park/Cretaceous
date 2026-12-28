@@ -22,6 +22,7 @@ window.Cretaceous.Lang['en-US'] = {
     "cmd.file.saveAs": "Save As...",
     "cmd.file.closeTab": "Close Tab",
     "cmd.file.setWorkspace": "Set as Workspace",
+    "cmd.file.revealInTree": "Reveal in File Explorer",
     "cmd.file.exit": "Exit",
     "cmd.settings.open": "Settings...",
 
@@ -31,6 +32,10 @@ window.Cretaceous.Lang['en-US'] = {
     "cmd.edit.copy": "Copy",
     "cmd.edit.paste": "Paste",
     "cmd.edit.selectAll": "Select All",
+    "cmd.edit.find": "Find...",
+    "cmd.edit.replace": "Replace...",
+    "cmd.edit.findNext": "Find Next",
+    "cmd.edit.findPrev": "Find Previous",
     "cmd.edit.gotoLine": "Go to Line...",
     "cmd.edit.format": "Format Code",
 
@@ -96,6 +101,7 @@ window.Cretaceous.Lang['en-US'] = {
     "sidebar.notSet": "not set",
     "sidebar.root": "workspace root",
     "sidebar.parentDir": "Parent directory",
+    "sidebar.toRoot": "Workspace root",
     "sidebar.refresh": "Refresh",
     "sidebar.myComputer": "My Computer",
 
@@ -231,8 +237,23 @@ window.Cretaceous.Lang['en-US'] = {
     "ctx.pkgRemove": "Remove from autocomplete",
     "ctx.pkgAddAll": "Add all to autocomplete",
     "ctx.pkgRemoveAll": "Remove all from autocomplete",
+    "ctx.revealInTree": "Reveal in File Explorer",
     "ctx.pkgIncluded": "Included in autocomplete — click to exclude",
     "ctx.pkgExcluded": "Excluded from autocomplete — click to include",
+
+    /* ---------- 查找 / 替换 ---------- */
+    "find.search": "Search:",
+    "find.searchFor": "Search for:",
+    "find.regexpHint": "(Use /re/ syntax for regexp search)",
+    "find.with": "With:",
+    "find.replaceConfirm": "Replace?",
+    "find.yes": "Yes",
+    "find.no": "No",
+    "find.all": "All",
+    "find.stop": "Stop",
+    "find.replace": "Replace:",
+    "find.replaceAll": "Replace all:",
+    "find.replaceWith": "Replace with:",
 
     /* ---------- 确认对话框 ---------- */
     "confirm.deleteFile": "Delete file \"{name}\"?",
@@ -328,5 +349,11 @@ window.Cretaceous.Lang['en-US'] = {
     "fileSelect.titleAsd": "Load ASD File",
 
     /* ---------- 会话恢复提示 ---------- */
-    "status.restored": "Restored {count} tab(s) from last session"
+    "status.restored": "Restored {count} tab(s) from last session",
+
+    /* ---------- 状态栏：光标 / 选区 / 语言 ---------- */
+    "status.lineCol": "Ln {line}, Col {col}",
+    "status.selChars": "{count} chars selected",
+    "lang.plain": "Plain Text",
+    "lang.common_lisp": "Common Lisp"
 };
