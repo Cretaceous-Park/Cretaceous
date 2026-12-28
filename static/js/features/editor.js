@@ -248,16 +248,24 @@ function lispAutoComplete(cm) {
 
     if (names.length === 0) return null;
 
-    const list = names.map(text => ({
-        // 真正插进文档的文本：只替换冒号后面那一段
-        text: matchCaseStyle(text, parsed.symPrefix),
-        // 列表里展示的文本：带上包来源，方便看出是哪个包的符号
-        displayText: parsed.mode === 'plain'
-            ? text
-            : (parsed.mode === 'keyword'
-                ? ':' + text.toLowerCase()
-                : parsed.pkg + (parsed.internal ? '::' : ':') + text.toLowerCase())
-    }));
+    const list = names.map(name => {
+        // 后端给的符号名一律大写（Lisp reader 的默认行为），
+        // 这里先按用户正在输入的大小写风格转一次，插入和展示都用这个结果：
+        // 输入 :te 看到的是 :test，插入的也是 :test。
+        const styled = matchCaseStyle(name, parsed.symPrefix);
+        let displayText = styled;
+        if (parsed.mode === 'keyword') {
+            displayText = ':' + styled;
+        } else if (parsed.mode === 'packaged') {
+            displayText = parsed.pkg + (parsed.internal ? '::' : ':') + styled;
+        }
+        return {
+            // 真正插进文档的文本：只替换冒号后面那一段
+            text: styled,
+            // 列表里展示的文本：带上包来源，方便看出是哪个包的符号
+            displayText: displayText
+        };
+    });
 
     return {
         list: list,
