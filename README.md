@@ -199,6 +199,9 @@ This opens the WebView2 developer tools. It is off by default.
 | `Ctrl+Shift+O` | Open folder |
 | `Ctrl+P` | Quick open file |
 | `Ctrl+G` | Go to line |
+| `Ctrl+F` | Find |
+| `Ctrl+H` | Replace |
+| `F3` / `Shift+F3` | Find next / previous |
 | `Ctrl+S` | Save |
 | `Ctrl+Shift+S` | Save as |
 | `Ctrl+W` | Close tab |

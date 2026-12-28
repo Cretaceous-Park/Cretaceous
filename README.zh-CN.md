@@ -178,6 +178,9 @@ python main.py
 | `Ctrl+Shift+O` | 打开文件夹 |
 | `Ctrl+P` | 快速打开文件 |
 | `Ctrl+G` | 跳转到行 |
+| `Ctrl+F` | 查找 |
+| `Ctrl+H` | 替换 |
+| `F3` / `Shift+F3` | 下一个 / 上一个匹配 |
 | `Ctrl+S` | 保存 |
 | `Ctrl+Shift+S` | 另存为 |
 | `Ctrl+W` | 关闭标签 |
