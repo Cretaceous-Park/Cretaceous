@@ -136,15 +136,19 @@
     color: var(--cm-cyan);
 }
 
-/* 彩虹括号层级样式 */
+/* 彩虹括号层级样式
+   色相按层依次错开：青 → 绿 → 紫 → 粉 → 橙。
+   第 1 层原来用的 #8be9fd 是淡蓝，紧挨着第 0 层的青，两层套在一起几乎看不出
+   分界，所以换成了绿色 —— 绿色在语法色盘里是空着的（关键字青、定义紫、
+   变量粉、字符串橙、数字黄、注释灰蓝），不会跟别的高亮撞。 */
 .cm-s-particle-glow .cm-rainbow-bracket-0 {
     color: var(--cm-cyan);
     text-shadow: 0 0 6px var(--cm-cyan);
 }
 
 .cm-s-particle-glow .cm-rainbow-bracket-1 {
-    color: #8be9fd;
-    text-shadow: 0 0 6px #8be9fd;
+    color: #69ff94;
+    text-shadow: 0 0 6px #69ff94;
 }
 
 .cm-s-particle-glow .cm-rainbow-bracket-2 {
