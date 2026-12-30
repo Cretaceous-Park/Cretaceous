@@ -11,12 +11,60 @@ function loadEnvPackages() {
     window.pywebview.api.env_list_packages().then(res => {
         if (!res.success) return;
         renderEnvPackages(res.packages);
+        // 后端环境可能刚变过（代码里删了包 / 重启 REPL 重新加载），
+        // 先拿勾选集和符号缓存跟新列表对一遍账，再同步符号。
+        // 不做这一步的话，删掉的包会一直保持勾选，还会被反复请求符号。
+        reconcileEnvPackages(res.packages);
         // 包列表刷新了，已勾选包的符号可能增减，顺手重新同步一遍
         refreshSelectedPackageSymbols();
         // KEYWORD 不在"可勾选补全"的语义里，但 :keyword 这种写法天天用，
         // 静默拉一份放着（有缓存/失败记录就直接跳过）
         requestPackageSymbols(['KEYWORD']);
     });
+}
+
+/* 包列表刷新后的对账：勾选集与符号缓存里那些"这次没出现"的包必须清掉。
+   漏掉这一步的后果（三个叠在一起，就是"刷新不灵敏、多刷几次才好"）：
+     * 代码里删掉的包仍然保持勾选，复选框还亮着，也还能点；
+     * refreshSelectedPackageSymbols 不断向已经不存在的包要符号，每次都失败；
+     * 失败包留下的旧符号继续留在缓存里参与补全。
+   同名包在代码里被重新 defpackage 出来时，勾选状态照旧保留 —— 那是用户的选择。 */
+function reconcileEnvPackages(packages) {
+    // 空数组/异常返回时不动勾选：REPL 没连上时后端可能给个空列表
+    if (!Array.isArray(packages) || !packages.length) return;
+
+    const live = new Set(packages);
+    const gone = [];
+    selectedPackages.forEach(pkg => { if (!live.has(pkg)) gone.push(pkg); });
+    if (!gone.length) return;
+
+    gone.forEach(pkg => {
+        selectedPackages.delete(pkg);
+        if (Object.prototype.hasOwnProperty.call(packageSymbolCache, pkg)) delete packageSymbolCache[pkg];
+        symbolLoadFailed.delete(pkg);
+        expandedPackages.delete(pkg);
+        dropQueuedSymbolRequest(pkg);
+    });
+    rebuildAutoCompleteCache();
+}
+
+// 丢掉某个包还在排队中的符号请求。正在请求的那一个没法取消，
+// 它回来时 settle 会用 isKnownPackage() 把结果丢掉。
+function dropQueuedSymbolRequest(pkg) {
+    symbolQueue = symbolQueue.filter(item => {
+        if (item.pkg !== pkg) return true;
+        item.waiters.forEach(w => {
+            if (w.resolve) { try { w.resolve(false); } catch (e) { /* 调用方自己处理 */ } }
+        });
+        return false;
+    });
+}
+
+// 这个包还在后端列表里吗？列表还没拿到时一律当"在"，不要误删
+function isKnownPackage(pkg) {
+    if (pkg === 'KEYWORD') return true;                      // 关键字伪包，不在包列表里
+    if (!Array.isArray(allPackages) || !allPackages.length) return true;
+    return allPackages.indexOf(pkg) >= 0;
 }
 
 // 全部加入补全
@@ -174,6 +222,16 @@ function pumpSymbolQueue() {
 
     const settle = (ok, symbols, err) => {
         symbolLoadingItem = null;
+
+        // 请求期间这个包可能被删掉了（对账已经清过缓存和勾选）。
+        // 这种结果直接丢弃，否则符号会被写回缓存、在补全里"诈尸"。
+        if (ok && !isKnownPackage(item.pkg)) {
+            item.waiters.forEach(w => { if (w.resolve) w.resolve(false); });
+            rebuildAutoCompleteCache();
+            pumpSymbolQueue();
+            return;
+        }
+
         if (ok) {
             // 存完整对象：展开渲染和补全都够用，不必再请求一次
             packageSymbolCache[item.pkg] = symbols;
@@ -232,9 +290,15 @@ function requestPackageSymbols(pkgs) {
 
 // 环境刷新后重新同步已勾选包的符号；不清旧缓存，避免补全列表短暂变空
 function refreshSelectedPackageSymbols() {
-    const pkgs = Array.from(selectedPackages);
-    if (!pkgs.length) return;
-    symbolLoadFailed.clear();
+    // 只同步"这次列表里还有的"包。对账已经剔掉了消失的包，
+    // 这里再过滤一次是防列表还没刷新时的竞态；
+    // 同时也保证不会每次刷新都去请求那些已经不存在的包。
+    const pkgs = Array.from(selectedPackages).filter(isKnownPackage);
+    if (!pkgs.length) {
+        rebuildAutoCompleteCache();
+        return;
+    }
+    symbolLoadFailed.clear();   // 环境刚变过，之前失败的包值得再试一次
     pkgs.forEach(pkg => queuePackageSymbols(pkg, null, null));
 }
 
