@@ -23,13 +23,19 @@
             fontSize: 14,
             tabSize: 2,
             wordWrap: true,
-            lineNumbers: false,
+            lineNumbers: true,
             autoComplete: true
         },
         ui: {
             leftSidebarOpen: false,
             rightSidebarOpen: false,
             language: 'auto'
+        },
+        history: {
+            enabled: true
+        },
+        session: {
+            enabled: true
         }
     };
 
@@ -158,6 +164,8 @@
         if (el('set-left-open')) el('set-left-open').checked = !!s.ui.leftSidebarOpen;
         if (el('set-right-open')) el('set-right-open').checked = !!s.ui.rightSidebarOpen;
         if (el('set-language')) el('set-language').value = s.ui.language || 'auto';
+        if (el('set-history-enabled')) el('set-history-enabled').checked = !(s.history && s.history.enabled === false);
+        if (el('set-session-enabled')) el('set-session-enabled').checked = !(s.session && s.session.enabled === false);
         if (el('settings-path')) {
             el('settings-path').textContent = settingsPath
                 ? settingsPath
@@ -178,6 +186,12 @@
                 leftSidebarOpen: !!el('set-left-open').checked,
                 rightSidebarOpen: !!el('set-right-open').checked,
                 language: el('set-language') ? el('set-language').value : 'auto'
+            },
+            history: {
+                enabled: !!el('set-history-enabled').checked
+            },
+            session: {
+                enabled: !!el('set-session-enabled').checked
             }
         };
     }

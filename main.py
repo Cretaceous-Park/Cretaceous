@@ -67,6 +67,22 @@ class CretaceousAPI:
         # 工作区文件索引缓存（快速打开 Ctrl+P 用）
         self._file_index = None
 
+    # ---------- 历史记录（受设置里"文件历史"开关控制）----------
+    def _history_enabled(self) -> bool:
+        """设置里是否允许记录最近打开的文件/文件夹"""
+        try:
+            return bool(self.settings.data.get("history", {}).get("enabled", True))
+        except Exception:
+            return True
+
+    def _record_file(self, path) -> None:
+        if self._history_enabled():
+            self.history.add_file(str(path))
+
+    def _record_workspace(self, path) -> None:
+        if self._history_enabled():
+            self.history.add_workspace(str(path))
+
     # ---------- 内部方法 ----------
     def _on_repl_message(self, session_id: str, text: str):
         """会话消息回调：将后端返回推送到前端，携带会话ID"""
@@ -279,7 +295,7 @@ class CretaceousAPI:
 
         success = self.file_manager.set_workspace(folder)
         if success:
-            self.history.add_workspace(str(self.file_manager.workspace))
+            self._record_workspace(self.file_manager.workspace)
             self._sync_workspace_to_sessions()
             return {"success": True, "workspace": str(self.file_manager.workspace)}
         else:
@@ -311,7 +327,7 @@ class CretaceousAPI:
 
         success, content, err = self.file_manager.read_file(file_path)
         if success:
-            self.history.add_file(str(file_path))
+            self._record_file(file_path)
             return {
                 "success": True,
                 "path": str(file_path),
@@ -411,7 +427,7 @@ class CretaceousAPI:
         """将当前文件所在目录设为工作区"""
         success = self.file_manager.set_workspace_from_file(file_path)
         if success:
-            self.history.add_workspace(str(self.file_manager.workspace))
+            self._record_workspace(self.file_manager.workspace)
             self._sync_workspace_to_sessions()
             return {"success": True, "workspace": str(self.file_manager.workspace)}
         else:
@@ -470,7 +486,7 @@ class CretaceousAPI:
 
         success, content, err = self.file_manager.read_file(file_path)
         if success:
-            self.history.add_file(str(file_path))
+            self._record_file(file_path)
             path = Path(file_path)
             return {
                 "success": True,

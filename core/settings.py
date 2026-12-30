@@ -27,13 +27,19 @@ DEFAULTS = {
         "fontSize": 14,          # 编辑器字号（px）
         "tabSize": 2,            # Tab 宽度
         "wordWrap": True,        # 自动换行
-        "lineNumbers": False,    # 显示行号
+        "lineNumbers": True,     # 显示行号（默认开：Lisp 里 goto line 是常用动作）
         "autoComplete": True,    # 输入时自动弹出补全
     },
     "ui": {
         "leftSidebarOpen": False,   # 启动时展开左栏
         "rightSidebarOpen": False,  # 启动时展开右栏
         "language": "auto",         # 界面语言：auto / zh-CN / en-US
+    },
+    "history": {
+        "enabled": True,            # 记录最近打开的文件/文件夹（欢迎页 Recent 列表）
+    },
+    "session": {
+        "enabled": True,            # 自动保存会话，下次启动还原上次开着的标签
     },
 }
 
