@@ -1162,7 +1162,12 @@
                 const blank = raw.trim() === '';
                 const comment3 = /^\s*;;;/.test(raw);
 
-                if (blank || comment3 || insideString(buf, buf.lineStarts[k])) {
+                // 空行一律不动。
+                // 回车（handleEnterKey）算出的缩进就落在这种空行上，若在这里 trim，
+                // 用户"回车 → 立刻格式化"时会看到刚生成的缩进被抹掉，两个功能对不上。
+                // Emacs 的 indent-region 同样不碰空行，这里是同一取舍。
+                if (blank) continue;
+                if (comment3 || insideString(buf, buf.lineStarts[k])) {
                     chunk[k] = raw.replace(/\s+$/, '');
                     continue;
                 }
