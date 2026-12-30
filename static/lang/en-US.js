@@ -78,6 +78,9 @@ window.Cretaceous.Lang['en-US'] = {
     "settings.language.auto": "Follow system",
     "settings.language.zh": "Simplified Chinese",
     "settings.language.en": "English",
+    "settings.dataSection": "Session & history",
+    "settings.sessionEnabled": "Restore open tabs on startup (with scroll position)",
+    "settings.historyEnabled": "Remember recently opened files and folders",
 
     /* ---------- 快速打开 / 跳转到行 ---------- */
     "quickopen.placeholder.files": "Type to filter files (fuzzy; multiple words with space, e.g. core set)",
@@ -323,6 +326,7 @@ window.Cretaceous.Lang['en-US'] = {
 
     /* ---------- 欢迎页（补充） ---------- */
     "welcome.noHistory": "No history yet",
+    "welcome.historyOff": "File history is off in Settings",
     "welcome.folders": "Folders",
 
     /* ---------- 快捷键一览（补充） ---------- */
@@ -334,6 +338,8 @@ window.Cretaceous.Lang['en-US'] = {
     "settings.saveFailed": "Save settings failed: {msg}",
     "settings.defaultsLoaded": "Defaults loaded, click Save to apply",
     "settings.notLoaded": "(not loaded)",
+    "tabs.deleted": " (deleted)",
+    "status.deletedOpenTabs": "Deleted: closed {closed} tab(s), marked {marked} unsaved tab(s)",
 
     /* ---------- 通用（补充） ---------- */
     "common.unknownError": "unknown error",

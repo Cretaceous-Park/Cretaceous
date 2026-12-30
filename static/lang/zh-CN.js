@@ -78,6 +78,9 @@ window.Cretaceous.Lang['zh-CN'] = {
     "settings.language.auto": "跟随系统",
     "settings.language.zh": "简体中文",
     "settings.language.en": "English",
+    "settings.dataSection": "会话与历史",
+    "settings.sessionEnabled": "启动时恢复上次打开的标签（含滚动位置）",
+    "settings.historyEnabled": "记住最近打开的文件和文件夹",
 
     /* ---------- 快速打开 / 跳转到行 ---------- */
     "quickopen.placeholder.files": "输入文件名筛选（模糊匹配，多个词用空格分隔，例如 core set）",
@@ -324,6 +327,7 @@ window.Cretaceous.Lang['zh-CN'] = {
 
     /* ---------- 欢迎页（补充） ---------- */
     "welcome.noHistory": "暂无记录",
+    "welcome.historyOff": "文件历史已在设置中关闭",
     "welcome.folders": "文件夹",
 
     /* ---------- 快捷键一览（补充） ---------- */
@@ -335,6 +339,8 @@ window.Cretaceous.Lang['zh-CN'] = {
     "settings.saveFailed": "保存设置失败：{msg}",
     "settings.defaultsLoaded": "已载入默认值，点击保存生效",
     "settings.notLoaded": "（未加载）",
+    "tabs.deleted": "（已删除）",
+    "status.deletedOpenTabs": "删除完成：关闭 {closed} 个标签，标记 {marked} 个未保存标签",
 
     /* ---------- 通用（补充） ---------- */
     "common.unknownError": "未知错误",

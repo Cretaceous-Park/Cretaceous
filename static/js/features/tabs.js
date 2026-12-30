@@ -19,8 +19,9 @@ function renderTabs() {
     container.innerHTML = '';
     openTabs.forEach(tab => {
         const el = document.createElement('div');
-        el.className = 'tab' + (tab === activeTab ? ' active' : '');
-        const label = (tab.dirty ? '*' : '') + tab.name;
+        el.className = 'tab' + (tab === activeTab ? ' active' : '') +
+            (tab.deleted ? ' tab-deleted' : '');
+        const label = (tab.dirty ? '*' : '') + tab.name + (tab.deleted ? tr('tabs.deleted') : '');
         el.innerHTML = `<span>${label}</span><span class="tab-close">×</span>`;
         el.addEventListener('click', () => switchTab(tab));
         el.querySelector('.tab-close').addEventListener('click', (e) => {
@@ -40,11 +41,45 @@ function renderTabs() {
     syncWindowTitle();
 }
 
+// 把当前编辑器的"视图状态"（滚动位置 + 光标）记到标签上。
+// 切标签时 setValue 会重建整个文档，不记下来就一定会回到第 1 行第 0 列。
+function captureViewState(tab) {
+    if (!tab || !codeEditor) return;
+    const info = codeEditor.getScrollInfo();
+    tab.scrollTop = info.top;
+    tab.scrollLeft = info.left;
+    const cur = codeEditor.getCursor();
+    tab.cursor = { line: cur.line, ch: cur.ch };
+    // 顶行行号：会话落盘只存这个，像素偏移换个字体/换个窗口大小就不可信了
+    tab.topLine = codeEditor.lineAtHeight(info.top, 'local');
+}
+
+// 切回标签后恢复视图状态
+function restoreViewState(tab) {
+    if (!tab || !codeEditor) return;
+
+    // setValue 之后行高映射还没重算，先刷新一次，下面 heightAtLine 才准
+    codeEditor.refresh();
+
+    if (tab.cursor && typeof tab.cursor.line === 'number') {
+        codeEditor.setCursor(tab.cursor);
+    }
+    if (typeof tab.scrollTop === 'number' && tab.scrollTop > 0) {
+        codeEditor.scrollTo(null, tab.scrollTop);
+    } else if (typeof tab.topLine === 'number' && tab.topLine > 0) {
+        // 只有行号（例如刚从 session.json 恢复）：按行高换算成滚动位置。
+        // heightAtLine 要的是行号数字，传 Pos 对象会直接爆。
+        const line = Math.min(tab.topLine, codeEditor.lineCount() - 1);
+        codeEditor.scrollTo(null, codeEditor.heightAtLine(line, 'local'));
+    }
+}
+
 // 切换标签：先把草稿存回当前标签
 function switchTab(tab) {
     // 先把当前编辑器内容存回上一个标签
     if (activeTab && codeEditor) {
         activeTab.content = codeEditor.getValue();
+        captureViewState(activeTab);   // 连同滚动位置和光标一起存下来
     }
     activeTab = tab;
 
@@ -65,6 +100,9 @@ function switchTab(tab) {
 
     // 恢复这个标签自己的错误高亮
     restoreErrorLineForTab(activeTab);
+
+    // 回到上次看的位置（滚动位置 + 光标）
+    restoreViewState(activeTab);
 
     // 光标位置/语言/选区跟着换标签重算
     syncStatusBar();
@@ -120,6 +158,7 @@ function doCloseTab(tab) {
         codeEditor.clearHistory();
         suppressDirtyMark = false;
         restoreErrorLineForTab(activeTab);
+        restoreViewState(activeTab);
 
     }
 
@@ -127,6 +166,57 @@ function doCloseTab(tab) {
 
     // 关掉标签后也要刷新状态栏（可能换成了空白缓冲区）
     syncStatusBar();
+}
+
+// 判断 filePath 是否就是 deletedPath，或位于这个（被删的）文件夹之下
+function isSameOrUnder(filePath, deletedPath) {
+    const norm = p => String(p).replace(/\\/g, '/').replace(/\/+$/, '');
+    const f = norm(filePath);
+    const d = norm(deletedPath);
+    return f === d || f.indexOf(d + '/') === 0;
+}
+
+// 文件或文件夹被删除后，收拾相关的标签。
+//   * 没有未保存修改的：直接关掉（内容已经没意义了，关掉不需要再问一遍）
+//   * 有未保存修改的：留着、标成"已删除"，让用户自己决定另存还是丢弃
+function handleDeletedEntries(path) {
+    if (!path) return;
+
+    const affected = openTabs.filter(t => t.path && isSameOrUnder(t.path, path));
+    if (!affected.length) return;
+
+    let closed = 0;
+    let marked = 0;
+    let activeRemoved = false;
+
+    affected.forEach(tab => {
+        if (tab.dirty) {
+            tab.deleted = true;
+            marked++;
+        } else {
+            openTabs = openTabs.filter(t => t !== tab);
+            if (tab === activeTab) activeRemoved = true;
+            closed++;
+        }
+    });
+
+    if (activeRemoved) {
+        // 关掉的正好是当前标签：切到剩下的最后一个，一个不剩就留个空白缓冲区
+        if (openTabs.length) {
+            switchTab(openTabs[openTabs.length - 1]);
+        } else {
+            const blank = { path: null, name: getUniqueUntitledName(), content: '', dirty: false };
+            openTabs.push(blank);
+            switchTab(blank);
+        }
+    } else {
+        renderTabs();
+        syncStatusBar();
+    }
+
+    if (closed || marked) {
+        setStatus(tr('status.deletedOpenTabs', { closed: closed, marked: marked }));
+    }
 }
 
 // 生成不重复的临时缓冲区名称，规则：untitled → untitled (1) → untitled (2)

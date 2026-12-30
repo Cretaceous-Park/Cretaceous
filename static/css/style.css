@@ -256,6 +256,18 @@ body::after {
     color: #ff5555;
 }
 
+/* 文件已在磁盘上被删掉的标签：红色删除线，提醒内容已经"无家可归" */
+.tab-deleted {
+    color: #ff6b6b;
+    text-decoration: line-through;
+    text-decoration-thickness: 1px;
+}
+
+.tab-deleted.active {
+    color: #ff8a8a;
+    text-shadow: 0 0 6px #ff6b6b;
+}
+
 .panel-content {
     flex: 1;
     overflow: auto;

@@ -30,10 +30,35 @@
         return global.pywebview && global.pywebview.api;
     }
 
+    // 设置里"会话自动保存"的开关。设置还没加载时按开处理，
+    // 否则启动瞬间会把已有会话当成"已禁用"而丢掉。
+    function enabled() {
+        const SET = global.Cretaceous && global.Cretaceous.Settings;
+        if (!SET || typeof SET.get !== 'function') return true;
+        return SET.get('session.enabled', true) !== false;
+    }
+
     /* ---------- 快照 ---------- */
 
     function snapshot() {
         if (typeof openTabs === 'undefined' || !Array.isArray(openTabs)) return null;
+
+        // 活跃标签的滚动位置/光标平时只在"切走"时才记录，
+        // 落盘前补抓一次，否则存下来的是它上一次被切走时的位置。
+        if (typeof captureViewState === 'function' &&
+            typeof activeTab !== 'undefined' && activeTab) {
+            captureViewState(activeTab);
+        }
+
+        // 视图位置：只记顶行行号 + 光标。像素偏移换个字体或窗口大小就不可信。
+        function viewOf(t) {
+            const v = {};
+            if (typeof t.topLine === 'number' && t.topLine > 0) v.topLine = t.topLine;
+            if (t.cursor && typeof t.cursor.line === 'number') {
+                v.cursor = { line: t.cursor.line, ch: t.cursor.ch };
+            }
+            return v;
+        }
 
         const tabs = openTabs.slice(0, MAX_TABS).map(function (t) {
             if (t.path) {
@@ -42,13 +67,13 @@
                 if (t.dirty && typeof t.content === 'string' && t.content.length <= MAX_BUFFER) {
                     item.content = t.content;
                 }
-                return item;
+                return Object.assign(item, viewOf(t));
             }
-            return {
+            return Object.assign({
                 name: t.name || 'untitled',
                 content: typeof t.content === 'string' ? t.content.slice(0, MAX_BUFFER) : '',
                 dirty: !!t.dirty
-            };
+            }, viewOf(t));
         });
 
         return {
@@ -63,6 +88,7 @@
     function saveNow() {
         timer = null;
         if (!armed) return;
+        if (!enabled()) return;      // 设置里关掉了会话自动保存：不写盘，旧快照原样留着
         const a = api();
         if (!a || typeof a.save_session !== 'function') return;
         const data = snapshot();
@@ -96,6 +122,9 @@
     /* ---------- 恢复 ---------- */
 
     async function restore() {
+        // 关掉会话自动保存时也不恢复：开关的语义是"这次别替我记，也别替我开"
+        if (!enabled()) return 0;
+
         const a = api();
         if (!a || typeof a.get_session !== 'function') return 0;
 
@@ -126,6 +155,8 @@
                     name: res.name,
                     content: hasBuffer ? it.content : res.content,
                     dirty: !!hasBuffer,
+                    topLine: Number(it.topLine) || 0,
+                    cursor: it.cursor || null,
                     language: typeof languageForPath === 'function' ? languageForPath(res.path) : null
                 });
             } else if (typeof it.content === 'string') {
@@ -134,6 +165,8 @@
                     name: it.name || 'untitled',
                     content: it.content,
                     dirty: !!it.dirty,
+                    topLine: Number(it.topLine) || 0,
+                    cursor: it.cursor || null,
                     language: null
                 });
             }

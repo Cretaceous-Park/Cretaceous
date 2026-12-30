@@ -212,6 +212,12 @@ window.addEventListener('pywebviewready', async function () {
             saveFileAs();
             return;
         }
+        // 文件已经在磁盘上被删掉了：直接写回去等于无声复活一个文件，
+        // 而父目录也没了的话根本写不进去。统一改走另存为。
+        if (activeTab.deleted) {
+            saveFileAs();
+            return;
+        }
         // 同步最新内容
         activeTab.content = codeEditor.getValue();
         window.pywebview.api.save_file(activeTab.path, activeTab.content).then(res => {
@@ -230,6 +236,7 @@ window.addEventListener('pywebviewready', async function () {
         showFileSelectDialog(tr('fileSelect.titleSaveAs'), 'save', (fullPath) => {
             activeTab.path = fullPath;
             activeTab.name = fullPath.split(/[\\/]/).pop();
+            activeTab.deleted = false;      // 另存到了新位置，不再是"已删除"
             activeTab.language = languageForPath(fullPath);
             applyEditorProfile();
             saveCurrentFile();

@@ -18,7 +18,7 @@
         return (typeof window.t === 'function') ? window.t(key, params) : key;
     };
 
-    const VERSION = '0.1.3';                                     // 版本号，改版时只改这里
+    const VERSION = '0.1.4';                                     // 版本号，改版时只改这里
     const HOMEPAGE = 'https://github.com/Cretaceous-Park/Cretaceous';
 
     // 快捷键一览的分组顺序与显示名
@@ -133,6 +133,17 @@
     async function renderRecent() {
         const box = el('welcome-recent');
         if (!box) return;
+
+        // 设置里关掉了文件历史：不去后端要数据，直接说明状态
+        const SET = global.Cretaceous && global.Cretaceous.Settings;
+        const histOn = (!SET || typeof SET.get !== 'function')
+            ? true
+            : (SET.get('history.enabled', true) !== false);
+        if (!histOn) {
+            box.innerHTML = '';
+            box.appendChild(emptyRow(tr('welcome.historyOff')));
+            return;
+        }
 
         const api = global.pywebview && global.pywebview.api;
         if (!api || typeof api.get_history !== 'function') return;

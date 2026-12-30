@@ -72,7 +72,11 @@ function renderFileTree(files) {
                     label: tr('ctx.delete'), action: () => {
                         showConfirm(tr('confirm.deleteFolder', { name: file.name }), () => {
                             window.pywebview.api.delete_file(file.path).then(res => {
-                                if (res.success) loadDirectory(currentDir); else setStatus(tr('status.deleteFailed', { msg: res.message }), true);
+                                if (res.success) {
+                                    loadDirectory(currentDir);
+                                    // 删掉的是整个文件夹：它下面已经打开的标签也要一起收拾
+                                    handleDeletedEntries(file.path);
+                                } else setStatus(tr('status.deleteFailed', { msg: res.message }), true);
                             });
                         });
                     }
@@ -133,7 +137,11 @@ function renderFileTree(files) {
                     label: tr('ctx.delete'), action: () => {
                         showConfirm(tr('confirm.deleteFile', { name: file.name }), () => {
                             window.pywebview.api.delete_file(file.path).then(res => {
-                                if (res.success) loadDirectory(currentDir); else setStatus(tr('status.deleteFailed', { msg: res.message }), true);
+                                if (res.success) {
+                                    loadDirectory(currentDir);
+                                    // 这个文件可能正开在标签里，一并处理
+                                    handleDeletedEntries(file.path);
+                                } else setStatus(tr('status.deleteFailed', { msg: res.message }), true);
                             });
                         });
                     }
