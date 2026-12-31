@@ -157,7 +157,9 @@ class ReplSession:
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 text=True,
-                creationflags=subprocess.CREATE_NO_WINDOW  # Windows下隐藏控制台窗口
+                # Windows 下隐藏控制台窗口；该常量只在 Windows 存在，其它平台传 0
+                creationflags=(subprocess.CREATE_NO_WINDOW
+                               if hasattr(subprocess, "CREATE_NO_WINDOW") else 0)
             )
         except Exception as e:
             self.status = SessionStatus.ERROR
