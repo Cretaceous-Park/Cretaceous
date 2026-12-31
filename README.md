@@ -192,6 +192,15 @@ sbcl --version
 If that prints a version, Cretaceous will find it. If it doesn't, Cretaceous tells you so
 on startup instead of leaving you with an empty REPL.
 
+**Quicklisp**
+
+Cretaceous doesn't manage Quicklisp, and doesn't need to. Install it the normal way from
+[quicklisp.org](https://www.quicklisp.org/beta/) and run `(ql:add-to-init-file)` as those
+instructions say. Cretaceous starts SBCL without `--no-userinit`, so your `.sbclrc` loads
+as usual and `ql:quickload` works from the first session. A non-default install location is
+fine as well — Cretaceous doesn't go looking for a path, it uses whatever the running image
+already has loaded.
+
 **First steps**
 
 `Open Folder` to pick a project, `New REPL` to start an interpreter, and evaluate with

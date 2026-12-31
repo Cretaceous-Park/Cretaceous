@@ -170,6 +170,13 @@ sbcl --version
 能打印出版本号，Cretaceous 就能找到它；找不到时它会在启动时直接告诉你，而不是给你一个
 空的 REPL 让你猜。
 
+**Quicklisp**
+
+Cretaceous 不管理 Quicklisp，也不需要管理。按 [quicklisp.org](https://www.quicklisp.org/beta/)
+官网的说明正常安装、照做 `(ql:add-to-init-file)` 就行。Cretaceous 启动 SBCL 时不带
+`--no-userinit`，所以你的 `.sbclrc` 会照常加载，第一次会话里 `ql:quickload` 就能直接用。
+装在非默认位置也没关系——它不去猜路径，用的就是运行中的镜像已经加载好的那一份。
+
 **第一次使用**
 
 用「打开文件夹」选项目，用「+ REPL」启动解释器，`Enter` 执行、`Shift+Enter` 换行不发送。
