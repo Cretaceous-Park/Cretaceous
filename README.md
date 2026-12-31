@@ -1,10 +1,10 @@
 <div align="center">
   <img src="static/img/icon.png" width="120" alt="Cretaceous logo">
   <h1>Cretaceous</h1>
-  <p><b>A REPL-driven IDE for Common Lisp.</b></p>
+  <p><b>A Common Lisp IDE with a live image — SBCL-ready, REPL-driven, no Emacs required.</b></p>
   <p>
     <b>Status:</b> early alpha &nbsp;·&nbsp;
-    <b>Platform:</b> Windows 10/11 &nbsp;·&nbsp;
+    <b>Platform:</b> Windows 10/11 (prebuilt) · macOS and Linux (from source, untested) &nbsp;·&nbsp;
     <b>License:</b> GPL-3.0-or-later
   </p>
 </div>
@@ -31,6 +31,10 @@ no config file to write before you can type your first form.
 
 The whole thing is Python (pywebview) hosting a hand-written web front end (CodeMirror 5)
 and talking to SBCL over a socket. There is no build step and no bundler.
+
+Nothing in the code is Windows-specific apart from how the portable build is assembled:
+anywhere Python and pywebview run, the source should run. Only Windows has actually been
+tested so far — reports from macOS and Linux are genuinely useful, whether they work or not.
 
 <p align="center">
   <img src="docs/screenshots/ide-main.png" width="100%"
@@ -126,9 +130,10 @@ session restore, persisted settings, and a UI available in English and Chinese.
 
 **Requirements**
 
-- Windows 10 or 11 (tested; other platforms are untested)
+- Windows 10/11 is what's been tested; macOS and Linux are untested, and nothing in the
+  code blocks them
 - [SBCL](https://www.sbcl.org/) on your `PATH` — see below
-- WebView2 Runtime (preinstalled on current Windows; otherwise install it from Microsoft)
+- WebView2 Runtime — Windows only, preinstalled on current Windows
 - Python 3.10+ — only when running from source
 
 **Run it**
@@ -142,6 +147,8 @@ background service. Delete the folder and it's gone.
 
 *From source*
 
+Windows:
+
 ```bat
 git clone git@github.com:Cretaceous-Park/Cretaceous.git
 cd Cretaceous
@@ -150,6 +157,20 @@ venv\Scripts\activate
 pip install -r requirements.txt
 python main.py
 ```
+
+macOS / Linux:
+
+```bash
+git clone git@github.com:Cretaceous-Park/Cretaceous.git
+cd Cretaceous
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+python main.py
+```
+
+On Linux, pywebview needs GTK + WebKit2GTK (or Qt) installed system-wide — `requirements.txt`
+only covers the Python side. On macOS it uses the system WebKit.
 
 **Installing SBCL**
 
@@ -160,7 +181,9 @@ that question permanently, and wrongly.
 
 On Windows, the official installer from
 [sbcl.org](https://www.sbcl.org/platform-table.html) sets `PATH` for you — install it and
-SBCL is usable with no further configuration. Verify from a fresh terminal:
+SBCL is usable with no further configuration. On macOS and Linux, `brew install sbcl` or
+`apt install sbcl` is enough; what matters is that the binary ends up on `PATH`.
+Verify from a fresh terminal:
 
 ```bat
 sbcl --version

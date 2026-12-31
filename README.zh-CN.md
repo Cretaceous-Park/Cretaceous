@@ -1,10 +1,10 @@
 <div align="center">
   <img src="static/img/icon.png" width="120" alt="Cretaceous logo">
   <h1>Cretaceous</h1>
-  <p><b>面向 Common Lisp 的 REPL 驱动式 IDE。</b></p>
+  <p><b>面向 Common Lisp 的 IDE——围绕活的 Lisp 镜像构建：已接入 SBCL、REPL 驱动、不需要 Emacs。</b></p>
   <p>
     <b>状态：</b>早期 alpha &nbsp;·&nbsp;
-    <b>平台：</b>Windows 10/11 &nbsp;·&nbsp;
+    <b>平台：</b>Windows 10/11（便携版）· macOS 与 Linux（从源码运行，尚未测试）&nbsp;·&nbsp;
     <b>许可：</b>GPL-3.0-or-later
   </p>
 </div>
@@ -30,6 +30,9 @@ Lisp 本来的写法。
 
 实现上是 Python（pywebview）托管一套手写前端（CodeMirror 5），通过 socket 与 SBCL 通信。
 没有构建步骤，没有打包器。
+
+除了便携版怎么组装，代码本身没有 Windows 专属的东西：Python 和 pywebview 能跑的地方，源码
+就应该能跑。目前只在 Windows 上实际测过——macOS 与 Linux 上的反馈很有价值，跑通或跑不通都有用。
 
 <p align="center">
   <img src="docs/screenshots/ide-main.png" width="100%"
@@ -110,9 +113,9 @@ SBCL 抛出条件时，调试器变成一个弹窗：条件、调用栈、可用
 
 **环境要求**
 
-- Windows 10 或 11（已测试；其它平台未测试）
+- Windows 10/11 上是实测过的；macOS 和 Linux 尚未测试，但代码里没有拦着它们的东西
 - [SBCL](https://www.sbcl.org/)，需要能通过 `PATH` 找到 `sbcl`——见下
-- WebView2 运行时（现在的 Windows 一般自带，否则从微软官网安装）
+- WebView2 运行时——仅 Windows 需要，现在的 Windows 一般自带
 - Python 3.10+（仅从源码运行时需要）
 
 **怎么跑起来**
@@ -125,6 +128,8 @@ SBCL 抛出条件时，调试器变成一个弹窗：条件、调用栈、可用
 
 *从源码运行*
 
+Windows：
+
 ```bat
 git clone git@github.com:Cretaceous-Park/Cretaceous.git
 cd Cretaceous
@@ -134,6 +139,20 @@ pip install -r requirements.txt
 python main.py
 ```
 
+macOS / Linux：
+
+```bash
+git clone git@github.com:Cretaceous-Park/Cretaceous.git
+cd Cretaceous
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+python main.py
+```
+
+Linux 上 pywebview 需要系统里装好 GTK + WebKit2GTK（或 Qt），`requirements.txt` 只负责
+Python 这一侧；macOS 上走的是系统 WebKit。
+
 **安装 SBCL**
 
 Cretaceous 不内置解释器。它驱动的是 `PATH` 上找到的那个 SBCL——这是有意的：同一个构建
@@ -141,7 +160,8 @@ Cretaceous 不内置解释器。它驱动的是 `PATH` 上找到的那个 SBCL�
 错误地定死了。
 
 Windows 上用 [sbcl.org](https://www.sbcl.org/platform-table.html) 的官方安装包，装完会
-自动配好 `PATH`，不需要再手动设置。新开一个终端验证：
+自动配好 `PATH`，不需要再手动设置；macOS 和 Linux 上 `brew install sbcl` 或
+`apt install sbcl` 就够，关键是这个可执行文件要能被 `PATH` 找到。新开一个终端验证：
 
 ```bat
 sbcl --version
